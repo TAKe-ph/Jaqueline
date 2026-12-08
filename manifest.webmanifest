@@ -1,0 +1,9 @@
+{
+  "name": "Jaque_line · Mi tienda",
+  "short_name": "Mi tienda",
+  "start_url": "admin.html",
+  "display": "standalone",
+  "background_color": "#FBF7F5",
+  "theme_color": "#F6E7E2",
+  "icons": [{ "src": "icons/icono.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

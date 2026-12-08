@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi tienda · Jaque_line</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F6E7E2">
+<link rel="icon" href="icons/icono.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/estilo.css?v=1">
+<link rel="stylesheet" href="css/admin.css?v=1">
+</head>
+<body class="panel">
+
+<!-- Acceso -->
+<section id="login" class="caja oculto">
+  <span class="monograma grande">JL</span>
+  <h1>Mi tienda</h1>
+  <form>
+    <label>Tu correo<input type="email" required autocomplete="email" id="email"></label>
+    <button class="boton">Enviarme el enlace para entrar</button>
+  </form>
+  <p id="login-msg" class="msg"></p>
+</section>
+
+<!-- Panel -->
+<section id="app" class="oculto">
+  <header class="barra-panel">
+    <span class="monograma">JL</span>
+    <b>Mi tienda</b>
+    <a href="./" target="_blank" class="ver">Ver web</a>
+    <button id="salir" class="ver">Salir</button>
+  </header>
+
+  <button id="nueva" class="boton nueva">＋ Añadir prenda</button>
+  <div class="resumen" id="resumen"></div>
+  <div id="lista" class="lista"></div>
+</section>
+
+<!-- Formulario -->
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h2 id="form-titulo">Nueva prenda</h2>
+
+    <div class="lbl">Fotos <small>(la primera es la portada; toca una para quitarla)</small></div>
+    <div class="fotos" id="fotos"></div>
+    <label class="boton borde subir">📷 Hacer o elegir fotos<input type="file" accept="image/*" multiple id="archivos" hidden></label>
+
+    <label>Nombre<input name="nombre" required placeholder="Vestido midi satinado"></label>
+    <div class="fila">
+      <label>Precio (€)<input name="precio" inputmode="decimal" placeholder="49,90"></label>
+      <label>Tipo<input name="categoria" list="cats" placeholder="Vestidos"></label>
+    </div>
+    <datalist id="cats"></datalist>
+
+    <div class="lbl">Tallas</div>
+    <div class="chips" id="tallas"></div>
+    <input name="otras" placeholder="Otras tallas, separadas por comas (36, 38…)">
+
+    <label>Descripción<textarea name="descripcion" rows="3" placeholder="Tejido, largo, para qué ocasión…"></textarea></label>
+
+    <div class="lbl">Estado</div>
+    <div class="chips radio" id="estado">
+      <button type="button" data-v="disponible">Disponible</button>
+      <button type="button" data-v="reservado">Reservado</button>
+      <button type="button" data-v="vendido">Vendido</button>
+    </div>
+    <label class="check"><input type="checkbox" name="novedad"> Marcar como novedad</label>
+
+    <p class="msg" id="form-msg"></p>
+    <div class="acciones">
+      <button type="button" class="boton borde" id="cancelar">Cancelar</button>
+      <button type="submit" class="boton" id="guardar">Guardar</button>
+    </div>
+    <button type="button" class="borrar" id="borrar">Borrar esta prenda</button>
+  </form>
+</dialog>
+
+<script type="module" src="js/admin.js?v=1"></script>
+</body>
+</html>

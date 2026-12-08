@@ -1,7 +1,7 @@
-import { EMAIL_CONTACTO } from './config.js?v=4';
-import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, subirFoto } from './db.js?v=4';
-import { muestra } from './colores.js?v=4';
-import { esc, euros, provisional } from './comun.js?v=4';
+import { EMAIL_CONTACTO } from './config.js?v=5';
+import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, subirFoto } from './db.js?v=5';
+import { muestra } from './colores.js?v=5';
+import { esc, euros, provisional } from './comun.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
@@ -67,7 +67,7 @@ async function cargar() {
       <div>
         <div class="n">${esc(p.nombre)}${p.novedad ? ' · <small>Novedad</small>' : ''}</div>
         <div class="p">${p.precio != null ? euros(p.precio) : 'Sin precio de venta'} · ${esc(p.categoria || '')} · ${esc((p.colores || []).map((c) => c.nombre).join(', '))}</div>
-        ${p.referencia ? `<div class="ref">Ref. ${esc(p.referencia)} · compra ${costes[p.referencia]?.precio_compra != null ? euros(costes[p.referencia].precio_compra) : '—'}</div>` : ''}
+        ${p.referencia ? (() => { const c = costes[p.referencia]?.precio_compra; return `<div class="ref">Ref. ${esc(p.referencia)} · compra ${c != null ? euros(c) : '—'}${c != null && p.precio != null ? ` · margen ${euros(p.precio - c)}` : ''}</div>`; })() : ''}
         <div class="botones">
           ${Object.entries(ESTADOS).map(([k, t]) => `<button data-estado="${k}" class="${p.estado === k ? 'si' : ''}">${t}</button>`).join('')}
           <button data-editar>Editar</button>

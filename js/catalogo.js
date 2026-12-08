@@ -1,13 +1,11 @@
-import * as C from './config.js?v=4';
-import { listarPrendas, urlFoto, esAdmin, listarCostes } from './db.js?v=4';
-import { esc, euros, provisional, ICONOS } from './comun.js?v=4';
-import { muestra } from './colores.js?v=4';
+import * as C from './config.js?v=5';
+import { listarPrendas, urlFoto } from './db.js?v=5';
+import { esc, euros, provisional, ICONOS } from './comun.js?v=5';
+import { muestra } from './colores.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 let prendas = [];
 let filtro = 'Todo';
-let costes = null;          // solo se cargan en la vista Dueño
-let vista = 'clientes';
 
 // ---------- Textos y contacto desde config.js ----------
 $('aviso').textContent = C.AVISO;
@@ -42,8 +40,6 @@ async function cargar() {
   }
   pintarFiltros();
   pintar();
-  // Si quien mira es la tienda, aparece el selector Clientes / Dueño.
-  if (await esAdmin()) $('selector-vista').classList.remove('oculto');
 }
 
 function pintarFiltros() {
@@ -54,18 +50,6 @@ $('filtros').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   filtro = b.dataset.c; pintarFiltros(); pintar();
 });
-
-function datosDueno(p, largo = false) {
-  if (vista !== 'dueno') return '';
-  const c = costes?.[p.referencia] || {};
-  const margen = p.precio != null && c.precio_compra != null ? p.precio - c.precio_compra : null;
-  return `<div class="dueno">
-    <span>Ref. <b>${esc(p.referencia || '—')}</b></span>
-    <span>Compra <b>${c.precio_compra != null ? euros(c.precio_compra) : '—'}</b></span>
-    ${margen != null ? `<span>Margen <b>${euros(margen)}</b></span>` : ''}
-    ${largo && c.descripcion_proveedor ? `<span>Proveedor: ${esc(c.descripcion_proveedor)} · ${esc(c.tallaje || '')}</span>` : ''}
-  </div>`;
-}
 
 const bolitas = (p) => (p.colores?.length > 1 || (p.colores?.length === 1)
   ? `<div class="bolitas">${p.colores.map((c) => `<i title="${esc(c.nombre)}" style="background:${muestra(c.nombre)}"></i>`).join('')}</div>` : '');
@@ -82,20 +66,10 @@ function pintar() {
     return `<button class="prenda ${p.estado}" data-id="${esc(p.id ?? p.referencia)}">
       <div class="foto"><img src="${esc(f[0])}" alt="${esc(p.nombre)}" loading="lazy">${f[1] ? `<img src="${esc(f[1])}" alt="" loading="lazy">` : ''}${etiqueta}</div>
       <div class="info"><div class="nombre">${esc(p.nombre)}</div><div class="precio">${precioTxt(p)}</div>
-      ${bolitas(p)}${datosDueno(p)}</div>
+      ${bolitas(p)}</div>
     </button>`;
   }).join('');
 }
-
-// ---------- Vista Clientes / Dueño ----------
-$('selector-vista').addEventListener('click', async (e) => {
-  const b = e.target.closest('button'); if (!b) return;
-  vista = b.dataset.v;
-  $('selector-vista').querySelectorAll('button').forEach((x) => x.classList.toggle('activo', x === b));
-  document.body.classList.toggle('modo-dueno', vista === 'dueno');
-  if (vista === 'dueno' && !costes) costes = await listarCostes();
-  pintar();
-});
 
 // ---------- Ficha ----------
 const clave = (p) => String(p.id ?? p.referencia);
@@ -123,7 +97,6 @@ function abrir(p, colorSel) {
       <div class="cat">${esc(p.categoria || '')}</div>
       <h2>${esc(p.nombre)}</h2>
       <div class="precio">${precioTxt(p)}</div>
-      ${datosDueno(p, true)}
       ${estado ? `<div class="estado">${estado}</div>` : ''}
       ${p.descripcion ? `<p class="desc">${esc(p.descripcion)}</p>` : ''}
       ${p.colores?.length ? `<div class="lbl">Color${col ? `: <b>${esc(col.nombre)}</b>` : ''}</div>

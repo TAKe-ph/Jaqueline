@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#F6E7E2">
 <link rel="icon" href="icons/icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/estilo.css?v=11">
-<link rel="stylesheet" href="css/admin.css?v=11">
+<link rel="stylesheet" href="css/estilo.css?v=12">
+<link rel="stylesheet" href="css/admin.css?v=12">
 </head>
 <body class="panel">
 
@@ -18,8 +18,11 @@
   <span class="monograma grande">JL</span>
   <h1>Mi tienda</h1>
   <form>
-    <label>Tu correo<input type="email" required autocomplete="email" id="email"></label>
-    <button class="boton">Enviarme el enlace para entrar</button>
+    <label>Tu correo<input type="email" required autocomplete="username" id="email"></label>
+    <label>Contraseña<input type="password" autocomplete="current-password" id="clave"></label>
+    <label class="check"><input type="checkbox" id="recordar" checked> Guardar en este dispositivo</label>
+    <button class="boton">Entrar</button>
+    <button type="button" class="enlace" id="login-enlace">¿Aún no tienes contraseña o la has olvidado? Entrar con un enlace al correo</button>
   </form>
   <p id="login-msg" class="msg"></p>
 </section>
@@ -61,6 +64,13 @@
 
     <p class="msg" id="aj-msg"></p>
     <button class="boton" id="aj-guardar">Guardar ajustes</button>
+
+    <h3>Contraseña</h3>
+    <p class="ayuda">Pon aquí la contraseña para entrar en Mi tienda y en la caja. Mínimo 8 caracteres.</p>
+    <label>Nueva contraseña<input type="password" id="clave-nueva" autocomplete="new-password"></label>
+    <label>Repítela<input type="password" id="clave-nueva2" autocomplete="new-password"></label>
+    <p class="msg" id="clave-msg"></p>
+    <button class="boton borde" id="clave-guardar">Guardar contraseña</button>
   </div>
 </section>
 
@@ -128,6 +138,6 @@
   </form>
 </dialog>
 
-<script type="module" src="js/admin.js?v=11"></script>
+<script type="module" src="js/admin.js?v=12"></script>
 </body>
 </html>

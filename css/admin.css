@@ -105,3 +105,5 @@ small.min { text-transform: none; letter-spacing: 0; color: var(--gris); }
 .visor-botones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .visor-botones .boton { width: auto; margin: 0; padding: 12px 18px; }
 .item img { cursor: zoom-in; }
+.enlace { background: none; border: 0; color: var(--malva); text-decoration: underline; font-size: 13px; margin-top: 14px; }
+.caja .check { justify-content: flex-start; margin: 4px 0 16px; }

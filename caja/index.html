@@ -151,8 +151,10 @@
       <div id="cuenta"></div>
       <form id="form-login" class="oculto">
         <p class="nota">Entra una vez con el correo de la tienda para que las ventas y el stock se guarden también en la web. Sin internet la caja funciona igual y lo sube después.</p>
-        <label>Correo <input id="email" type="email" value="ch.jacqueline.store@gmail.com"></label>
-        <button class="prim">Enviarme el enlace para entrar</button>
+        <label>Correo <input id="email" type="email" value="ch.jacqueline.store@gmail.com" autocomplete="username"></label>
+        <label>Contraseña <input id="clave" type="password" autocomplete="current-password"></label>
+        <button class="prim">Entrar</button>
+        <button type="button" class="sec" id="login-enlace">No sé la contraseña: enviarme un enlace</button>
         <p id="login-msg" class="nota"></p>
       </form>
       <h2>Botones rápidos</h2>

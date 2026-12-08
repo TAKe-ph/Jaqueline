@@ -1,8 +1,8 @@
-import { EMAIL_CONTACTO, IVA, RECARGO_EQUIVALENCIA } from './config.js?v=11';
-import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto, renombrarCategoria } from './db.js?v=11';
-import { muestra } from './colores.js?v=11';
-import { leerAjustes, guardarAjustes, aplicarFuente, FUENTES } from './ajustes.js?v=11';
-import { esc, euros, provisional } from './comun.js?v=11';
+import { EMAIL_CONTACTO, IVA, RECARGO_EQUIVALENCIA } from './config.js?v=12';
+import { configurado, sb, sesion, entrarConEmail, entrarConClave, cambiarClave, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto, renombrarCategoria } from './db.js?v=12';
+import { muestra } from './colores.js?v=12';
+import { leerAjustes, guardarAjustes, aplicarFuente, FUENTES } from './ajustes.js?v=12';
+import { esc, euros, provisional } from './comun.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
@@ -50,6 +50,12 @@ async function iniciar() {
 }
 $('login').querySelector('form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!$('clave').value) { $('login-msg').textContent = 'Escribe la contraseña, o entra con el enlace al correo.'; return; }
+  $('login-msg').textContent = 'Entrando…';
+  try { await entrarConClave($('email').value.trim(), $('clave').value, $('recordar').checked); }
+  catch (err) { console.error(err); $('login-msg').textContent = 'Correo o contraseña incorrectos.'; }
+});
+$('login-enlace').addEventListener('click', async () => {
   $('login-msg').textContent = 'Enviando…';
   try {
     await entrarConEmail($('email').value.trim());
@@ -379,6 +385,18 @@ $('camara-rapida').addEventListener('change', async (e) => {
     $('resumen').textContent = 'Foto añadida. Es la primera de la prenda.';
     cargar();
   } catch (err) { console.error(err); $('resumen').textContent = 'No se ha podido subir la foto: ' + (err.message || err); }
+});
+
+// ---------- Contraseña ----------
+$('clave-guardar').addEventListener('click', async () => {
+  const a = $('clave-nueva').value, b = $('clave-nueva2').value;
+  if (a.length < 8) { $('clave-msg').textContent = 'Mínimo 8 caracteres.'; return; }
+  if (a !== b) { $('clave-msg').textContent = 'Las dos no coinciden.'; return; }
+  try {
+    await cambiarClave(a);
+    $('clave-nueva').value = $('clave-nueva2').value = '';
+    $('clave-msg').textContent = 'Contraseña guardada. A partir de ahora entra con ella.';
+  } catch (err) { console.error(err); $('clave-msg').textContent = 'No se ha podido guardar: ' + (err.message || err); }
 });
 
 iniciar();

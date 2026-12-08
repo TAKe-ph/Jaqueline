@@ -1,15 +1,23 @@
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=11';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=12';
 
 export const configurado = !SUPABASE_URL.startsWith('PON_') && !SUPABASE_KEY.startsWith('PON_');
 // Supabase solo se descarga si está configurado.
 export const sb = configurado
-  ? (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient(SUPABASE_URL, SUPABASE_KEY)
+  ? (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient(SUPABASE_URL, SUPABASE_KEY, {
+    // «Guardar en este dispositivo»: la sesión se queda aunque cierres el navegador.
+    auth: { persistSession: true },
+  })
   : null;
+// Si entró sin «Guardar en este dispositivo», la sesión se cierra al cerrar el navegador.
+if (sb && localStorage.getItem('jl-temporal') === '1' && !sessionStorage.getItem('jl-temporal')) {
+  localStorage.removeItem('jl-temporal');
+  await sb.auth.signOut({ scope: 'local' });
+}
 const BUCKET = 'fotos';
 
 // ---------- Catálogo (lo que ve todo el mundo) ----------
 export async function listarPrendas() {
-  if (!configurado) return (await fetch('data/catalogo.json?v=11')).json();
+  if (!configurado) return (await fetch('data/catalogo.json?v=12')).json();
   const { data, error } = await sb.from('prendas').select('*')
     .order('orden', { ascending: true }).order('created_at', { ascending: false });
   if (error) throw error;
@@ -33,6 +41,16 @@ export async function esAdmin() {
 export async function entrarConEmail(email) {
   const emailRedirectTo = location.href.split('#')[0].split('?')[0];
   const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo, shouldCreateUser: false } });
+  if (error) throw error;
+}
+export async function entrarConClave(email, password, recordar) {
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  if (recordar) { localStorage.removeItem('jl-temporal'); sessionStorage.removeItem('jl-temporal'); }
+  else { localStorage.setItem('jl-temporal', '1'); sessionStorage.setItem('jl-temporal', '1'); }
+}
+export async function cambiarClave(password) {
+  const { error } = await sb.auth.updateUser({ password });
   if (error) throw error;
 }
 export const salir = () => sb.auth.signOut();

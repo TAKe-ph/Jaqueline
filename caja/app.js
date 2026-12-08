@@ -1014,6 +1014,11 @@ function pintarCuenta() {
 }
 $('#form-login').onsubmit = async (e) => {
   e.preventDefault();
+  const msg = $('#login-msg'); msg.textContent = 'Entrando…';
+  const { error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#clave').value });
+  msg.textContent = error ? 'Correo o contraseña incorrectos.' : '';
+};
+$('#login-enlace').onclick = async () => {
   const msg = $('#login-msg'); msg.textContent = 'Enviando…';
   const { error } = await sb.auth.signInWithOtp({ email: $('#email').value.trim(), options: { emailRedirectTo: location.href.split('#')[0].split('?')[0], shouldCreateUser: false } });
   msg.textContent = error ? 'No se pudo enviar: ' + error.message : 'Listo. Abre el correo en este portátil y pulsa el enlace.';

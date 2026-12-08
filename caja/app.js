@@ -516,10 +516,13 @@ function bloqueReserva(v) {
     const r = E.reservas.find((x) => x.id === l.reserva_id);
     const precio = l.resPrecio ?? r?.precio, importe = l.importe ?? importeLinea(l);
     if (precio == null) return '';
+    const ps = l.resPrendas || (r ? prendasDe(r) : []);
     const pagado = l.resPagado ?? (/^Señal/.test(l.nombre) ? importe : precio), falta = r2(Math.max(0, precio - pagado));
     return `<table>
-      <tr><td colspan="2"><b>RESERVA${r?.producto ? ': ' + esc(r.producto) : ''}</b></td></tr>
-      <tr><td>Precio</td><td class="d">${euros(precio)}</td></tr>
+      ${(ps.length > 1) ? `<tr><td colspan="2"><b>RESERVA</b></td></tr>${ps.map((p) => `<tr><td>${esc(p.producto)}</td><td class="d">${euros(p.precio)}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td class="d"><b>${euros(precio)}</b></td></tr>`
+    : `<tr><td colspan="2"><b>RESERVA${r?.producto ? ': ' + esc(r.producto) : ''}</b></td></tr>
+      <tr><td>Precio</td><td class="d">${euros(precio)}</td></tr>`}
       ${pagado - importe > 0.004 ? `<tr><td>Pagado antes</td><td class="d">${euros(pagado - importe)}</td></tr>` : ''}
       <tr><td>Paga hoy</td><td class="d">${euros(importe)}</td></tr>
       ${falta > 0 ? `<tr><td colspan="2"><b>PENDIENTE DE PAGO</b></td></tr><tr class="grande"><td></td><td class="d">${euros(falta)}</td></tr>` : '<tr><td colspan="2"><b>Pagada del todo</b></td></tr>'}
@@ -758,14 +761,19 @@ async function sincronizarReservas() {
   try {
     for (const r of E.reservas.filter((x) => x.pendiente)) {
       const { pendiente, ...fila } = r;
-      const { error } = await sb.from('reservas').upsert(fila, { onConflict: 'id' });
+      if (E.sinColPrendas) delete fila.prendas;
+      let { error } = await sb.from('reservas').upsert(fila, { onConflict: 'id' });
+      if (error && /prendas/.test(error.message || '')) { // aún no se ha añadido la columna «prendas» en Supabase
+        E.sinColPrendas = true; delete fila.prendas;
+        ({ error } = await sb.from('reservas').upsert(fila, { onConflict: 'id' }));
+      }
       if (error) throw error;
       r.pendiente = false;
     }
     const { data, error } = await sb.from('reservas').select('*').order('fecha', { ascending: false });
     if (error) throw error;
     const locales = new Map(E.reservas.map((r) => [r.id, r]));
-    for (const r of data) if (!locales.get(r.id)?.pendiente) locales.set(r.id, { ...r, precio: Number(r.precio), entregado: Number(r.entregado) });
+    for (const r of data) if (!locales.get(r.id)?.pendiente) locales.set(r.id, { ...r, prendas: r.prendas ?? locales.get(r.id)?.prendas, precio: Number(r.precio), entregado: Number(r.entregado) });
     E.reservas = [...locales.values()].sort((a, b) => b.fecha.localeCompare(a.fecha));
     E.errorReservas = '';
   } catch (e) { console.warn('Reservas sin subir:', e.message); E.errorReservas = e.message; }
@@ -788,9 +796,9 @@ function pintarReservas() {
     <div class="r-cab"><b>${esc(r.nombre)}</b>${r.telefono ? ` · <a href="https://wa.me/${tel(r.telefono).replace(/^\+/, '').replace(/^(?=[67])/, '34')}" target="_blank">${esc(r.telefono)}</a>` : ''}
       <span class="nota">${new Date(r.fecha).toLocaleDateString('es-ES')}</span>${r.pendiente ? '<span class="pendiente">sin subir</span>' : ''}
       ${r.estado !== 'activa' ? `<span class="etiqueta">${r.estado === 'recogida' ? 'Recogida' : 'Cancelada'}</span>` : ''}</div>
-    <div class="r-prod">${esc(r.producto)}</div>
+    ${prendasDe(r).length > 1 ? `<ul class="r-prod r-lista">${prendasDe(r).map((p) => `<li><span>${esc(p.producto)}</span><span>${euros(p.precio)}</span></li>`).join('')}</ul>` : `<div class="r-prod">${esc(r.producto)}</div>`}
     ${r.descripcion ? `<div class="nota">${esc(r.descripcion)}</div>` : ''}
-    <div class="r-dinero"><span>Precio <b>${euros(r.precio)}</b></span><span>Ha dejado <b>${euros(r.entregado)}</b></span><span class="falta">Falta <b>${euros(pendienteDe(r))}</b></span></div>
+    <div class="r-dinero"><span>${prendasDe(r).length > 1 ? 'Total' : 'Precio'} <b>${euros(r.precio)}</b></span><span>Ha dejado <b>${euros(r.entregado)}</b></span><span class="falta">Falta <b>${euros(pendienteDe(r))}</b></span></div>
     <div class="r-botones">
       ${r.estado === 'activa' ? `<button class="prim" data-a="recoger" data-id="${r.id}">✔ Recoger y cobrar ${euros(pendienteDe(r))}</button>` : ''}
       <button class="sec" data-a="editar" data-id="${r.id}">Editar</button>
@@ -806,7 +814,7 @@ async function accionReserva(a, r) {
     const falta = pendienteDe(r);
     r.estado = 'recogida'; r.recogida = new Date().toISOString(); await guardarReserva(r);
     if (falta > 0) {
-      E.carrito.push({ prenda_id: null, nombre: `Reserva ${r.nombre}: ${r.producto}`, referencia: '', variante: r.entregado ? `ya dejó ${euros(r.entregado)}` : '', cantidad: 1, precio: falta, descuento: 0, familia: 'Reservas', reserva_id: r.id, resPrecio: r.precio, resPagado: r.precio });
+      E.carrito.push({ prenda_id: null, nombre: `Reserva ${r.nombre}: ${r.producto}`, referencia: '', variante: r.entregado ? `ya dejó ${euros(r.entregado)}` : '', cantidad: 1, precio: falta, descuento: 0, familia: 'Reservas', reserva_id: r.id, resPrecio: r.precio, resPagado: r.precio, resPrendas: prendasDe(r) });
       await guardar('carrito', E.carrito); irA('vender'); $('#cobrar').click();
     } else aviso('Reserva recogida');
   }
@@ -818,27 +826,47 @@ function editarReserva(r) {
   $('#res-cobrar-senal').classList.toggle('oculto', !nueva);
   $('#lista-productos').innerHTML = [...E.prendas.map((p) => `${p.nombre}${p.referencia ? ' ' + p.referencia : ''}`), ...E.rapidos.map((x) => x.nombre)]
     .map((n) => `<option value="${esc(n)}">`).join('');
-  if (r) for (const k of ['producto', 'nombre', 'telefono', 'descripcion']) f[k].value = r[k] || '';
-  if (r) { f.precio.value = fmt(r.precio); f.entregado.value = r.entregado ? fmt(r.entregado) : ''; }
-  f.objetivo = f.precio; pendienteForm();
+  if (r) for (const k of ['nombre', 'telefono', 'descripcion']) f[k].value = r[k] || '';
+  if (r) f.entregado.value = r.entregado ? fmt(r.entregado) : '';
+  $('#res-prendas').innerHTML = '';
+  for (const p of r ? prendasDe(r) : [{}]) filaPrenda(p);
+  f.objetivo = $('#res-prendas .rp-precio'); pendienteForm();
   d.onclose = async () => {
     if (d.returnValue !== 'ok') return;
-    const datos = { producto: f.producto.value.trim(), precio: r2(numero(f.precio.value) || 0), entregado: r2(numero(f.entregado.value) || 0),
+    const prendas = prendasForm();
+    const datos = { producto: prendas.map((p) => p.producto).join(' + '), precio: r2(prendas.reduce((a, p) => a + p.precio, 0)), prendas, entregado: r2(numero(f.entregado.value) || 0),
       nombre: f.nombre.value.trim(), telefono: f.telefono.value.trim(), descripcion: f.descripcion.value.trim() || null };
     const res = r ? Object.assign(r, datos) : { id: uuid(), fecha: new Date().toISOString(), estado: 'activa', ...datos };
     await guardarReserva(res);
     if (nueva && f.cobrarSenal.checked && res.entregado > 0) {
-      E.carrito.push({ prenda_id: null, nombre: `Señal reserva ${res.nombre}: ${res.producto}`, referencia: '', variante: '', cantidad: 1, precio: res.entregado, descuento: 0, familia: 'Reservas', reserva_id: res.id, resPrecio: res.precio, resPagado: res.entregado });
+      E.carrito.push({ prenda_id: null, nombre: `Señal reserva ${res.nombre}: ${res.producto}`, referencia: '', variante: '', cantidad: 1, precio: res.entregado, descuento: 0, familia: 'Reservas', reserva_id: res.id, resPrecio: res.precio, resPagado: res.entregado, resPrendas: prendasDe(res) });
       await guardar('carrito', E.carrito); irA('vender'); $('#cobrar').click();
     } else aviso('Reserva guardada');
   };
-  d.returnValue = ''; d.showModal(); f.producto.focus();
+  d.returnValue = ''; d.showModal(); $('#res-prendas .rp-prod').focus();
 }
 function pendienteForm() {
-  const f = $('#form-reserva'), p = numero(f.precio.value) || 0, e = numero(f.entregado.value) || 0;
-  $('#res-pendiente').innerHTML = p ? `Le falta por pagar: <b>${euros(Math.max(0, p - e))}</b>` : '';
+  const f = $('#form-reserva'), ps = prendasForm(), p = ps.reduce((a, x) => a + x.precio, 0), e = numero(f.entregado.value) || 0;
+  $('#res-pendiente').innerHTML = p ? `${ps.length > 1 ? `Total ${ps.length} prendas: <b>${euros(p)}</b> · ` : ''}Le falta por pagar: <b>${euros(Math.max(0, p - e))}</b>` : '';
 }
 $('#form-reserva').addEventListener('input', pendienteForm);
+// Varias prendas en una misma reserva: cada una en su fila con su precio.
+const prendasDe = (r) => (r.prendas?.length ? r.prendas : [{ producto: r.producto, precio: r.precio }]);
+const prendasForm = () => $$('#res-prendas .res-prenda').map((d) => ({ producto: $('.rp-prod', d).value.trim(), precio: r2(numero($('.rp-precio', d).value) || 0) }))
+  .filter((p) => p.producto || p.precio);
+function filaPrenda(p = {}) {
+  const d = document.createElement('div'); d.className = 'res-prenda';
+  d.innerHTML = `<input class="rp-prod" list="lista-productos" required autocomplete="off" placeholder="p. ej. Vestido largo 2701E, talla 40">
+    <input class="rp-precio precio-grande" inputmode="decimal" autocomplete="off" required placeholder="0,00">
+    <button type="button" class="rp-quitar" title="Quitar esta prenda">✕</button>`;
+  $('.rp-prod', d).value = p.producto || ''; $('.rp-precio', d).value = p.precio ? fmt(p.precio) : '';
+  $('.rp-quitar', d).onclick = () => {
+    if ($$('#res-prendas .res-prenda').length > 1) d.remove(); else { $('.rp-prod', d).value = ''; $('.rp-precio', d).value = ''; }
+    $('#form-reserva').objetivo = $('#res-prendas .rp-precio'); pendienteForm();
+  };
+  $('#res-prendas').append(d); return d;
+}
+$('#res-mas').onclick = () => { const d = filaPrenda(); $('#form-reserva').objetivo = $('.rp-precio', d); $('.rp-prod', d).focus(); };
 $('#nueva-reserva').onclick = () => editarReserva(null);
 $('#buscar-res').oninput = pintarReservas;
 $$('#filtro-res button').forEach((b) => (b.onclick = () => { filtroRes = b.dataset.f; $$('#filtro-res button').forEach((x) => x.classList.toggle('si', x === b)); pintarReservas(); }));

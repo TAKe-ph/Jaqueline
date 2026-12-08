@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#1C1B1B">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="caja.css?v=17">
+<link rel="stylesheet" href="caja.css?v=18">
 <script src="vendor/supabase.js"></script>
-<script type="module" src="app.js?v=17"></script>
+<script type="module" src="app.js?v=18"></script>
 </head>
 <body>
 
@@ -250,10 +250,11 @@
   <h2 id="res-titulo">Nueva reserva</h2>
   <div class="dos-col">
     <div>
-      <label>Prenda que reserva <input name="producto" list="lista-productos" required placeholder="p. ej. Vestido largo 2701E, talla 40"></label>
+      <div class="res-cab"><span>Prendas que reserva</span><span>Precio (€)</span></div>
+      <div id="res-prendas"></div>
       <datalist id="lista-productos"></datalist>
+      <button type="button" id="res-mas" class="sec res-mas">＋ Añadir otra prenda</button>
       <div class="fila">
-        <label>Precio de la prenda (€) <input name="precio" inputmode="decimal" autocomplete="off" required class="precio-grande"></label>
         <label>Lo que ha dejado (€) <input name="entregado" inputmode="decimal" autocomplete="off" class="precio-grande"></label>
       </div>
       <p class="final" id="res-pendiente"></p>

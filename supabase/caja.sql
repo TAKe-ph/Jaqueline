@@ -57,10 +57,12 @@ create table if not exists public.reservas (
   nombre      text not null,
   telefono    text,
   descripcion text,
+  prendas     jsonb,   -- varias prendas en una reserva: [{producto, precio}]
   estado      text not null default 'activa' check (estado in ('activa', 'recogida', 'cancelada')),
   recogida    timestamptz,
   actualizado timestamptz not null default now()
 );
+alter table public.reservas add column if not exists prendas jsonb;
 alter table public.reservas enable row level security;
 drop policy if exists "reservas: solo la tienda" on public.reservas;
 create policy "reservas: solo la tienda" on public.reservas for all to authenticated

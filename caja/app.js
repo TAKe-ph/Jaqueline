@@ -507,7 +507,24 @@ function htmlTicket(v, t = E.ticket) {
       <tr><td>Pago: ${esc(metodo)}</td><td class="d">${v.entregado != null ? euros(v.entregado) : ''}</td></tr>
       ${v.cambio ? `<tr><td>Cambio</td><td class="d">${euros(v.cambio)}</td></tr>` : ''}
     </table><hr>
+    ${bloqueReserva(v)}
     ${t.pie ? `<div class="pre">${esc(t.pie)}</div>` : ''}</div>`;
+}
+// En tickets de reservas: precio de la prenda, lo pagado y lo que falta por pagar.
+function bloqueReserva(v) {
+  return v.lineas.filter((l) => l.reserva_id).map((l) => {
+    const r = E.reservas.find((x) => x.id === l.reserva_id);
+    const precio = l.resPrecio ?? r?.precio, importe = l.importe ?? importeLinea(l);
+    if (precio == null) return '';
+    const pagado = l.resPagado ?? (/^Señal/.test(l.nombre) ? importe : precio), falta = r2(Math.max(0, precio - pagado));
+    return `<table>
+      <tr><td colspan="2"><b>RESERVA${r?.producto ? ': ' + esc(r.producto) : ''}</b></td></tr>
+      <tr><td>Precio</td><td class="d">${euros(precio)}</td></tr>
+      ${pagado - importe > 0.004 ? `<tr><td>Pagado antes</td><td class="d">${euros(pagado - importe)}</td></tr>` : ''}
+      <tr><td>Paga hoy</td><td class="d">${euros(importe)}</td></tr>
+      ${falta > 0 ? `<tr><td colspan="2"><b>PENDIENTE DE PAGO</b></td></tr><tr class="grande"><td></td><td class="d">${euros(falta)}</td></tr>` : '<tr><td colspan="2"><b>Pagada del todo</b></td></tr>'}
+    </table><hr>`;
+  }).join('');
 }
 function imprimir(paginas) {
   aplicarPapel();
@@ -789,7 +806,7 @@ async function accionReserva(a, r) {
     const falta = pendienteDe(r);
     r.estado = 'recogida'; r.recogida = new Date().toISOString(); await guardarReserva(r);
     if (falta > 0) {
-      E.carrito.push({ prenda_id: null, nombre: `Reserva ${r.nombre}: ${r.producto}`, referencia: '', variante: r.entregado ? `ya dejó ${euros(r.entregado)}` : '', cantidad: 1, precio: falta, descuento: 0, familia: 'Reservas', reserva_id: r.id });
+      E.carrito.push({ prenda_id: null, nombre: `Reserva ${r.nombre}: ${r.producto}`, referencia: '', variante: r.entregado ? `ya dejó ${euros(r.entregado)}` : '', cantidad: 1, precio: falta, descuento: 0, familia: 'Reservas', reserva_id: r.id, resPrecio: r.precio, resPagado: r.precio });
       await guardar('carrito', E.carrito); irA('vender'); $('#cobrar').click();
     } else aviso('Reserva recogida');
   }
@@ -811,7 +828,7 @@ function editarReserva(r) {
     const res = r ? Object.assign(r, datos) : { id: uuid(), fecha: new Date().toISOString(), estado: 'activa', ...datos };
     await guardarReserva(res);
     if (nueva && f.cobrarSenal.checked && res.entregado > 0) {
-      E.carrito.push({ prenda_id: null, nombre: `Señal reserva ${res.nombre}: ${res.producto}`, referencia: '', variante: '', cantidad: 1, precio: res.entregado, descuento: 0, familia: 'Reservas', reserva_id: res.id });
+      E.carrito.push({ prenda_id: null, nombre: `Señal reserva ${res.nombre}: ${res.producto}`, referencia: '', variante: '', cantidad: 1, precio: res.entregado, descuento: 0, familia: 'Reservas', reserva_id: res.id, resPrecio: res.precio, resPagado: res.entregado });
       await guardar('carrito', E.carrito); irA('vender'); $('#cobrar').click();
     } else aviso('Reserva guardada');
   };

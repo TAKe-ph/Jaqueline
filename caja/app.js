@@ -228,7 +228,7 @@ function elegirPrenda(p) {
 function anadir(p, variante) {
   const l = E.carrito.find((x) => x.prenda_id === p.id && x.variante === variante && !x.descuento);
   if (l) l.cantidad++;
-  else E.carrito.push({ prenda_id: p.id, nombre: p.nombre, referencia: p.referencia || '', variante, cantidad: 1, precio: precioDe(p), descuento: 0 });
+  else E.carrito.push({ prenda_id: p.id, familia: p.categoria || 'Otros', nombre: p.nombre, referencia: p.referencia || '', variante, cantidad: 1, precio: precioDe(p), descuento: 0 });
   if (tieneStock(p.id) && (stockDe(p.id)[variante] || 0) <= 0) aviso('Ojo: según el inventario no queda stock de esta talla');
   guardar('carrito', E.carrito); pintarCarrito();
 }
@@ -258,7 +258,7 @@ $('#vaciar').onclick = () => { if (E.carrito.length && confirm('¿Vaciar el tick
 // Calculadora: coste (+ IVA y recargo de equivalencia) × multiplicador = precio de venta.
 const numero = (s) => Number(String(s).replace(',', '.'));
 const multiplicadores = () => String(E.ticket.multiplicadores || '').split(/[\s;]+/).map(numero).filter((x) => x > 0);
-let multElegido = null;
+let multElegido = null, familiaActual = null;
 function costeTotal() {
   const f = $('#form-libre'), c = numero(f.coste.value) || 0;
   return f.conImpuestos.checked ? r2(c * (1 + (IVA + RECARGO_EQUIVALENCIA) / 100)) : r2(c);
@@ -287,7 +287,7 @@ $('#form-libre').precio.oninput = infoCalc;
 
 function pedirPrecio(nombre = 'Artículo', icono = '') {
   const d = $('#dlg-libre'), f = $('#form-libre');
-  f.reset(); f.nombre.value = nombre; multElegido = null; pintarCalc();
+  f.reset(); f.nombre.value = nombre; multElegido = null; familiaActual = icono ? nombre : null; pintarCalc();
   $('#libre-titulo').textContent = icono ? `${icono} ${nombre}` : 'Artículo libre';
   d.returnValue = ''; d.showModal(); f.coste.focus();
 }
@@ -319,7 +319,7 @@ $('#nuevo-rapido').onclick = () => { E.rapidos.push({ icono: '🛍️', nombre: 
 $('#dlg-libre').onclose = () => {
   if ($('#dlg-libre').returnValue !== 'ok') return;
   const f = $('#form-libre');
-  E.carrito.push({ prenda_id: null, nombre: f.nombre.value.trim() || 'Artículo', referencia: '', variante: '', cantidad: Math.max(1, Number(f.cantidad.value) || 1), precio: r2(f.precio.value), descuento: 0, ...(costeTotal() ? { coste: costeTotal() } : {}) });
+  E.carrito.push({ prenda_id: null, nombre: f.nombre.value.trim() || 'Artículo', referencia: '', variante: '', cantidad: Math.max(1, Number(f.cantidad.value) || 1), precio: r2(f.precio.value), descuento: 0, familia: familiaActual || 'Otros', ...(costeTotal() ? { coste: costeTotal() } : {}) });
   guardar('carrito', E.carrito); pintarCarrito();
 };
 function editarLinea(i) {
@@ -515,7 +515,75 @@ function resumen(ventas) {
   }
   return r;
 }
+// ----- Gráficos: por día (semana o mes) y por familias -----
+let periodo = 'semana';
+const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const fechaDe = (s) => new Date(s + 'T12:00');
+function diasDelPeriodo() {
+  const d = fechaDe($('#dia').value), dias = [];
+  if (periodo === 'semana') {
+    const lunes = new Date(d); lunes.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    for (let i = 0; i < 7; i++) { const x = new Date(lunes); x.setDate(lunes.getDate() + i); dias.push(x); }
+  } else {
+    const n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    for (let i = 1; i <= n; i++) dias.push(new Date(d.getFullYear(), d.getMonth(), i, 12));
+  }
+  return dias;
+}
+function familiaDe(l) {
+  if (l.familia) return l.familia;
+  const p = l.prenda_id && E.prendas.find((x) => x.id === l.prenda_id);
+  if (p?.categoria) return p.categoria;
+  return E.rapidos.find((r) => r.nombre === l.nombre)?.nombre || 'Otros';
+}
+function pintarGraficos() {
+  const dias = diasDelPeriodo(), claves = dias.map((d) => hoy(d));
+  const porDia = Object.fromEntries(claves.map((k) => [k, 0])), fam = {};
+  for (const v of E.ventas) {
+    if (v.anulada || v.prueba) continue;
+    const k = hoy(new Date(v.fecha)); if (!(k in porDia)) continue;
+    porDia[k] += v.total;
+    const bruto = v.lineas.reduce((a, l) => a + (l.importe ?? importeLinea(l)), 0) || 1;
+    for (const l of v.lineas) { const f = familiaDe(l); fam[f] = (fam[f] || 0) + (l.importe ?? importeLinea(l)) * v.total / bruto; }
+  }
+  const total = Object.values(porDia).reduce((a, b) => a + b, 0);
+  const d0 = dias[0], d1 = dias[dias.length - 1];
+  $('#per-titulo').textContent = periodo === 'semana'
+    ? `${d0.getDate()} ${d0.toLocaleDateString('es-ES', { month: 'short' })} – ${d1.getDate()} ${d1.toLocaleDateString('es-ES', { month: 'short' })}`
+    : d0.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
+  $('#per-total').textContent = '· ' + euros(total);
+  const max = Math.max(...Object.values(porDia), 1), sel = $('#dia').value;
+  const iMax = total ? claves.reduce((a, k, i) => (porDia[k] > porDia[claves[a]] ? i : a), 0) : -1;
+  $('#graf-dias').innerHTML = claves.map((k, i) => {
+    const d = dias[i], etiqueta = periodo === 'semana' ? `${DIAS[i]}<br>${d.getDate()}` : (d.getDate() === 1 || d.getDate() % 5 === 0 ? d.getDate() : '');
+    return `<button class="col ${k === sel ? 'sel' : ''}" data-k="${k}" data-tip="${d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}: ${euros(porDia[k])}">
+      <span class="valor">${i === iMax ? euros(porDia[k]) : ''}</span>
+      <span class="palo" style="height:${porDia[k] ? Math.max(3, Math.round(porDia[k] / max * 160)) : 0}px"></span>
+      <span class="eti">${etiqueta}</span></button>`;
+  }).join('');
+  $('#graf-dias').style.setProperty('--cols', claves.length);
+  $$('#graf-dias .col').forEach((b) => (b.onclick = () => { $('#dia').value = b.dataset.k; pintarVentas(); }));
+  const filas = Object.entries(fam).sort((a, b) => b[1] - a[1]), fmax = filas[0]?.[1] || 1;
+  $('#graf-familias').innerHTML = filas.map(([f, n]) => `<div class="fam" data-tip="${esc(f)}: ${euros(n)} (${Math.round(n / total * 100)} %)">
+    <span class="n">${esc(f)}</span><span class="pista"><span class="palo" style="width:${n / fmax * 100}%"></span></span><span class="v">${euros(n)}</span></div>`).join('')
+    || '<p class="nota">Sin ventas en este periodo.</p>';
+  activarTips();
+}
+function activarTips() {
+  const tip = $('#tip');
+  $$('[data-tip]').forEach((el) => {
+    el.onmouseenter = () => { tip.textContent = el.dataset.tip; tip.classList.remove('oculto'); };
+    el.onmousemove = (e) => { tip.style.left = e.clientX + 12 + 'px'; tip.style.top = e.clientY - 34 + 'px'; };
+    el.onmouseleave = () => tip.classList.add('oculto');
+  });
+}
+$$('#periodo button').forEach((b) => (b.onclick = () => { periodo = b.dataset.p; $$('#periodo button').forEach((x) => x.classList.toggle('si', x === b)); pintarVentas(); }));
+const moverPeriodo = (n) => { const d = fechaDe($('#dia').value); if (periodo === 'semana') d.setDate(d.getDate() + 7 * n); else d.setMonth(d.getMonth() + n, 1); $('#dia').value = hoy(d); pintarVentas(); };
+$('#per-ant').onclick = () => moverPeriodo(-1);
+$('#per-sig').onclick = () => moverPeriodo(1);
+
 function pintarVentas() {
+  pintarGraficos();
   const vs = ventasDelDia(), r = resumen(vs);
   $('#resumen-dia').innerHTML = `<div><span>Total</span><b>${euros(r.total)}</b></div>
     <div><span>Efectivo</span><b>${euros(r.efectivo)}</b></div><div><span>Tarjeta</span><b>${euros(r.tarjeta)}</b></div>

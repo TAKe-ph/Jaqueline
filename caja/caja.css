@@ -100,6 +100,30 @@ label.check input { width: 20px; height: 20px; margin: 0; }
 .mult-libre input { width: 70px; margin: 0; padding: 7px; }
 #calc-info { margin: 8px 0 0; }
 
+/* Gráficos de ventas */
+.graficos > * { min-width: 0; }
+.graficos { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; padding: 6px 16px; }
+.graficos h3 { font: 400 20px var(--serif); margin: 0 0 10px; }
+.graficos h3 span { font: 600 15px var(--sans); color: var(--gris); }
+#per-titulo { min-width: 150px; text-align: center; }
+.graf-dias { display: grid; grid-template-columns: repeat(var(--cols, 7), minmax(0, 1fr)); gap: 2px; height: 200px; border-bottom: 1px solid #CFC6C2; }
+.graf-dias .col { min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; background: none; border: 0; padding: 0 2px; border-radius: 0; height: 100%; position: relative; }
+.graf-dias .col:hover { background: var(--fondo); }
+.graf-dias .palo { display: block; flex: none; font-size: 0; line-height: 0; background: var(--malva); border-radius: 4px 4px 0 0; min-height: 0; transition: height .2s; }
+.graf-dias .col.sel .palo { background: var(--negro); }
+.graf-dias .valor { font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; color: var(--negro); }
+.graf-dias .eti { position: absolute; top: 100%; left: 0; right: 0; font-size: 11px; color: var(--gris); text-align: center; line-height: 1.2; padding-top: 4px; }
+.graf-dias .col.sel .eti { color: var(--negro); font-weight: 700; }
+.graficos .bloque > .nota { margin: 34px 0 0; }
+.graf-familias { display: grid; gap: 8px; }
+.fam { display: grid; grid-template-columns: 120px 1fr 80px; gap: 8px; align-items: center; font-size: 14px; }
+.fam .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fam .pista { height: 14px; }
+.fam .palo { display: block; height: 100%; background: var(--malva); border-radius: 0 4px 4px 0; }
+.fam .v { text-align: right; font-weight: 600; }
+.tip { position: fixed; z-index: 60; background: var(--negro); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 13px; pointer-events: none; white-space: nowrap; }
+@media (max-width: 900px) { .graficos { grid-template-columns: 1fr; } }
+
 /* Listas */
 .cabecera-vista { display: flex; gap: 10px; align-items: center; padding: 14px 16px 6px; flex-wrap: wrap; }
 .cabecera-vista input[type=search] { flex: 1; min-width: 200px; }

@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#1C1B1B">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="caja.css?v=6">
+<link rel="stylesheet" href="caja.css?v=7">
 <script src="vendor/supabase.js"></script>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </head>
 <body>
 
@@ -63,6 +63,14 @@
 
 <!-- ===== VENTAS ===== -->
 <main id="ventas" class="vista oculto">
+  <div class="cabecera-vista">
+    <div class="chips" id="periodo"><button data-p="semana" class="si">Semana</button><button data-p="mes">Mes</button></div>
+    <button id="per-ant" class="sec">◀</button><b id="per-titulo"></b><button id="per-sig" class="sec">▶</button>
+  </div>
+  <div class="graficos">
+    <section class="bloque"><h3>Ventas por día <span id="per-total"></span></h3><div id="graf-dias" class="graf-dias"></div><p class="nota">Toca un día para ver sus tickets.</p></section>
+    <section class="bloque"><h3>Por familias</h3><div id="graf-familias" class="graf-familias"></div></section>
+  </div>
   <div class="cabecera-vista">
     <button id="dia-ant" class="sec">◀</button>
     <input id="dia" type="date">
@@ -212,6 +220,7 @@
 </form></dialog>
 
 <div id="aviso" class="aviso oculto"></div>
+<div id="tip" class="tip oculto"></div>
 <div id="impresion"></div>
 </body>
 </html>

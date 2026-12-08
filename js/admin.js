@@ -1,7 +1,8 @@
-import { EMAIL_CONTACTO, IVA, RECARGO_EQUIVALENCIA } from './config.js?v=9';
-import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto } from './db.js?v=9';
-import { muestra } from './colores.js?v=9';
-import { esc, euros, provisional } from './comun.js?v=9';
+import { EMAIL_CONTACTO, IVA, RECARGO_EQUIVALENCIA } from './config.js?v=10';
+import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto, renombrarCategoria } from './db.js?v=10';
+import { muestra } from './colores.js?v=10';
+import { leerAjustes, guardarAjustes, aplicarFuente, FUENTES } from './ajustes.js?v=10';
+import { esc, euros, provisional } from './comun.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
@@ -11,6 +12,8 @@ let editando = null;     // prenda que se está editando (o null si es nueva)
 let fotos = [];          // rutas de las fotos del formulario
 let subiendo = 0;
 let costes = {};
+let ajustes = null;
+let ajustesEd = null;   // copia que se edita en la pestaña Ajustes
 const r2 = (n) => Math.round(n * 100) / 100;
 // Precio de compra con IVA y recargo de equivalencia.
 const desglose = (base) => { const iva = r2(base * IVA / 100), re = r2(base * RECARGO_EQUIVALENCIA / 100); return { base, iva, re, total: r2(base + iva + re) }; };
@@ -61,7 +64,8 @@ $('salir').addEventListener('click', () => salir());
 // ---------- Lista ----------
 async function cargar() {
   try {
-    [prendas, costes] = await Promise.all([listarPrendas(true), listarCostes()]);
+    [prendas, costes, ajustes] = await Promise.all([listarPrendas(true), listarCostes(), leerAjustes()]);
+    aplicarFuente(ajustes.fuente);
   } catch (err) {
     console.error(err);
     $('resumen').textContent = 'No se ha podido leer la base de datos: ' + (err.message || err.code || err);
@@ -70,14 +74,13 @@ async function cargar() {
   const n = (e) => prendas.filter((p) => p.estado === e).length;
   const ocultas = prendas.filter((p) => p.visible === false).length;
   $('resumen').textContent = `${prendas.length} prendas · ${prendas.length - ocultas} se muestran · ${ocultas} ocultas · ${n('vendido')} vendidas`;
-  $('cats').innerHTML = [...new Set(['Vestidos', 'Fiesta', 'Jeans', 'Complementos', ...prendas.map((p) => p.categoria).filter(Boolean)])]
-    .map((c) => `<option value="${esc(c)}">`).join('');
+
   $('lista').innerHTML = prendas.length ? prendas.map((p) => `
     <div class="item ${p.estado} ${p.visible === false ? 'escondida' : ''}" data-id="${p.id}">
       <img src="${esc(p.fotos?.length ? urlFoto(p.fotos[0]) : provisional())}" alt="" loading="lazy">
       <div>
         <div class="n">${esc(p.nombre)}${p.novedad ? ' · <small>Novedad</small>' : ''}</div>
-        <div class="p">${p.precio != null ? euros(p.precio) : 'Sin precio de venta'} · ${esc(p.categoria || '')} · ${esc((p.colores || []).map((c) => c.nombre).join(', '))}</div>
+        <div class="p">${p.precio != null ? euros(p.precio) : 'Sin precio de venta'}${p.precio_rebaja != null ? ` → <b style="color:#B3261E">rebaja ${euros(p.precio_rebaja)}</b>` : ''} · ${esc(p.categoria || '')} · ${esc((p.colores || []).map((c) => c.nombre).join(', '))}</div>
         ${p.referencia ? `<div class="ref">Ref. ${esc(p.referencia)}<br>${textoCompra(costes[p.referencia]?.precio_compra, p.precio)}</div>` : ''}
         <button class="ojo ${p.visible === false ? '' : 'si'}" data-visible role="switch" aria-checked="${p.visible !== false}"><span class="interruptor"></span>${p.visible === false ? 'No se muestra en la web' : 'Se muestra en la web'}</button>
         <div class="botones">
@@ -90,6 +93,7 @@ async function cargar() {
 $('lista').addEventListener('click', async (e) => {
   const item = e.target.closest('.item'); if (!item) return;
   const p = prendas.find((x) => String(x.id) === item.dataset.id);
+  if (e.target.matches('.item > img') && p.fotos?.length) { verFoto(p.fotos[0]); return; }
   const b = e.target.closest('button'); if (!b) return;
   try {
     if (b.dataset.estado) { await cambiarEstado(p.id, b.dataset.estado); cargar(); }
@@ -112,7 +116,10 @@ function abrir(p) {
   $('form-msg').textContent = '';
   f.nombre.value = p?.nombre || '';
   f.precio.value = p?.precio != null ? String(p.precio).replace('.', ',') : '';
-  f.categoria.value = p?.categoria || '';
+  const cats = [...new Set([...(ajustes?.categorias || []), ...prendas.map((x) => x.categoria).filter(Boolean)])];
+  $('sel-cat').innerHTML = cats.map((c) => `<option>${esc(c)}</option>`).join('');
+  f.categoria.value = p?.categoria || cats[0] || '';
+  f.rebaja.value = p?.precio_rebaja != null ? String(p.precio_rebaja).replace('.', ',') : '';
   f.referencia.value = p?.referencia || '';
   const c = costes[p?.referencia]?.precio_compra;
   f.compra.value = c != null ? String(c).replace('.', ',') : '';
@@ -186,10 +193,14 @@ function pintarFotos() {
 }
 $('fotos').addEventListener('click', (e) => {
   const d = e.target.closest('[data-i]'); if (!d) return;
-  if (!confirm('¿Quitar esta foto?')) return;
-  const [r] = fotos.splice(+d.dataset.i, 1);
-  colores.forEach((c) => { c.fotos = (c.fotos || []).filter((x) => x !== r); });
-  pintarFotos();
+  const i = +d.dataset.i;
+  verFoto(fotos[i], () => {
+    if (!confirm('¿Quitar esta foto de la prenda?')) return false;
+    const [r] = fotos.splice(i, 1);
+    colores.forEach((c) => { c.fotos = (c.fotos || []).filter((x) => x !== r); });
+    pintarFotos();
+    return true;
+  });
 });
 $('archivos').addEventListener('change', async (e) => {
   const archivos = [...e.target.files]; e.target.value = '';
@@ -210,6 +221,7 @@ $('form').addEventListener('submit', async (e) => {
   const num = (v) => { const t = v.trim().replace(/[€\s]/g, '').replace(',', '.'); return t === '' ? null : Number(t); };
   const precio = f.precio.value.trim().replace(/[€\s]/g, '').replace(',', '.');
   const compra = num(f.compra.value);
+  const rebaja = num(f.rebaja.value);
   const pendiente = f.nuevo_color.value.trim();
   if (pendiente && !colores.some((c) => c.nombre.toLowerCase() === pendiente.toLowerCase())) colores.push({ nombre: pendiente, fotos: [] });
   const tallas = [...$('tallas').querySelectorAll('.si')].map((b) => b.dataset.v)
@@ -220,11 +232,12 @@ $('form').addEventListener('submit', async (e) => {
     categoria: f.categoria.value.trim() || null,
     descripcion: f.descripcion.value.trim() || null,
     tallas, fotos, colores,
+    precio_rebaja: rebaja,
     referencia: f.referencia.value.trim() || null,
     novedad: f.novedad.checked,
     estado: $('estado').querySelector('.si')?.dataset.v || 'disponible',
   };
-  if ((precio !== '' && Number.isNaN(datos.precio)) || Number.isNaN(compra)) { $('form-msg').textContent = 'Algún precio no es un número.'; return; }
+  if ((precio !== '' && Number.isNaN(datos.precio)) || Number.isNaN(compra) || Number.isNaN(rebaja)) { $('form-msg').textContent = 'Algún precio no es un número.'; return; }
   $('guardar').disabled = true;
   try {
     await guardarPrenda(editando ? { id: editando.id, ...datos } : datos);
@@ -238,6 +251,117 @@ $('form').addEventListener('submit', async (e) => {
 $('borrar').addEventListener('click', async () => {
   if (!editando || !confirm(`¿Borrar «${editando.nombre}» y sus fotos? No se puede deshacer.`)) return;
   await borrarPrenda(editando); $('dlg').close(); cargar();
+});
+
+// ---------- Ver foto en grande ----------
+let alQuitar = null, fotoVisor = null;
+function verFoto(ruta, quitar) {
+  fotoVisor = ruta; alQuitar = quitar || null;
+  $('visor-img').src = urlFoto(ruta);
+  $('visor-quitar').classList.toggle('oculto', !quitar);
+  pintarBotonPortada();
+  $('visor').classList.remove('oculto');
+}
+function pintarBotonPortada() {
+  const esta = (ajustes?.portada || []).includes(fotoVisor);
+  $('visor-portada').textContent = esta ? '☆ Quitar de la portada' : '★ Poner en portada';
+}
+$('visor-cerrar').addEventListener('click', () => $('visor').classList.add('oculto'));
+$('visor').addEventListener('click', (e) => { if (e.target.id === 'visor') $('visor').classList.add('oculto'); });
+$('visor-quitar').addEventListener('click', () => { if (alQuitar?.()) $('visor').classList.add('oculto'); });
+$('visor-portada').addEventListener('click', async () => {
+  const port = [...(ajustes.portada || [])];
+  const i = port.indexOf(fotoVisor);
+  if (i >= 0) port.splice(i, 1);
+  else { if (port.length >= 4) { alert('La portada ya tiene 4 fotos. Quita una en Ajustes de la web.'); return; } port.push(fotoVisor); }
+  try { await guardarAjustes({ ...ajustes, portada: port }); ajustes.portada = port; pintarBotonPortada(); }
+  catch (err) { alert('No se ha podido guardar: ' + (err.message || err)); }
+});
+
+// ---------- Pestañas ----------
+$('pestanas').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('pestanas').querySelectorAll('button').forEach((x) => x.classList.toggle('si', x === b));
+  $('p-prendas').classList.toggle('oculto', b.dataset.p !== 'prendas');
+  $('p-ajustes').classList.toggle('oculto', b.dataset.p !== 'ajustes');
+  if (b.dataset.p === 'ajustes') abrirAjustes();
+});
+
+// ---------- Ajustes de la web ----------
+let renombres = [];   // [antes, después] pendientes de guardar
+function abrirAjustes() {
+  ajustesEd = structuredClone(ajustes);
+  const usadas = prendas.map((p) => p.categoria).filter(Boolean);
+  ajustesEd.categorias = [...new Set([...(ajustesEd.categorias || []), ...usadas])];
+  renombres = [];
+  $('aj-titulo').value = ajustesEd.titulo || '';
+  $('aj-msg').textContent = '';
+  pintarAjustes();
+}
+function pintarAjustes() {
+  $('fuentes').innerHTML = Object.entries(FUENTES).map(([k, f]) => `
+    <button type="button" class="fuente ${ajustesEd.fuente === k ? 'si' : ''}" data-f="${k}">
+      <span class="t" style="font-family:'${f.titulos}'">Jaque_line</span><span class="x" style="font-family:'${f.texto}'">${f.nombre} · ${f.titulos}</span></button>`).join('');
+  $('aj-portada').innerHTML = (ajustesEd.portada || []).map((r, i) => `<div style="background-image:url('${esc(urlFoto(r))}')">
+    ${i ? `<button class="izq" data-izq="${i}" title="Mover a la izquierda">←</button>` : ''}<button class="quitar" data-quitar="${i}" title="Quitar">×</button></div>`).join('')
+    || '<p class="ayuda">Sin fotos: se verá un fondo rosa.</p>';
+  const cuenta = (c) => prendas.filter((p) => p.categoria === c).length;
+  $('aj-cats').innerHTML = ajustesEd.categorias.map((c, i) => `<div class="cat">
+    <input value="${esc(c)}" data-i="${i}"><span>${cuenta(c)} prendas</span>
+    <button type="button" data-sube="${i}" ${i ? '' : 'disabled'}>↑</button><button type="button" data-baja="${i}" ${i < ajustesEd.categorias.length - 1 ? '' : 'disabled'}>↓</button>
+    <button type="button" data-borra="${i}">×</button></div>`).join('');
+}
+// Cargar las 4 fuentes para que se vea el ejemplo
+['clasica', 'moderna', 'romantica'].forEach((k) => {
+  const l = document.createElement('link'); l.rel = 'stylesheet';
+  l.href = `https://fonts.googleapis.com/css2?family=${FUENTES[k].url}&display=swap`; document.head.append(l);
+});
+$('fuentes').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  ajustesEd.fuente = b.dataset.f; aplicarFuente(b.dataset.f); pintarAjustes();
+});
+$('aj-portada').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const p = ajustesEd.portada;
+  if (b.dataset.quitar) p.splice(+b.dataset.quitar, 1);
+  else if (b.dataset.izq) { const i = +b.dataset.izq; [p[i - 1], p[i]] = [p[i], p[i - 1]]; }
+  pintarAjustes();
+});
+$('aj-cats').addEventListener('change', (e) => {
+  const inp = e.target.closest('input[data-i]'); if (!inp) return;
+  const i = +inp.dataset.i, antes = ajustesEd.categorias[i], despues = inp.value.trim();
+  if (!despues || despues === antes) { inp.value = antes; return; }
+  renombres.push([antes, despues]); ajustesEd.categorias[i] = despues;
+  prendas.forEach((p) => { if (p.categoria === antes) p.categoria = despues; });
+  pintarAjustes();
+});
+$('aj-cats').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const c = ajustesEd.categorias;
+  if (b.dataset.sube) { const i = +b.dataset.sube; [c[i - 1], c[i]] = [c[i], c[i - 1]]; }
+  else if (b.dataset.baja) { const i = +b.dataset.baja; [c[i + 1], c[i]] = [c[i], c[i + 1]]; }
+  else if (b.dataset.borra) {
+    const i = +b.dataset.borra, n = prendas.filter((p) => p.categoria === c[i]).length;
+    if (n) { alert(`«${c[i]}» tiene ${n} prendas. Cámbialas antes de categoría o renombra esta.`); return; }
+    c.splice(i, 1);
+  }
+  pintarAjustes();
+});
+$('aj-cat-anadir').addEventListener('click', () => {
+  const n = $('aj-cat-nueva').value.trim();
+  if (n && !ajustesEd.categorias.some((c) => c.toLowerCase() === n.toLowerCase())) ajustesEd.categorias.push(n);
+  $('aj-cat-nueva').value = ''; pintarAjustes();
+});
+$('aj-guardar').addEventListener('click', async () => {
+  $('aj-msg').textContent = 'Guardando…';
+  try {
+    for (const [a, d] of renombres) await renombrarCategoria(a, d);
+    ajustesEd.titulo = $('aj-titulo').value.trim() || null;
+    await guardarAjustes(ajustesEd);
+    ajustes = ajustesEd; renombres = [];
+    $('aj-msg').textContent = 'Guardado. Recarga la web para verlo.';
+    cargar();
+  } catch (err) { console.error(err); $('aj-msg').textContent = 'No se ha podido guardar: ' + (err.message || err); }
 });
 
 iniciar();

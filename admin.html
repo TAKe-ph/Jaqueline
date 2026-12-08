@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#F6E7E2">
 <link rel="icon" href="icons/icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/estilo.css?v=9">
-<link rel="stylesheet" href="css/admin.css?v=9">
+<link rel="stylesheet" href="css/estilo.css?v=10">
+<link rel="stylesheet" href="css/admin.css?v=10">
 </head>
 <body class="panel">
 
@@ -33,25 +33,61 @@
     <button id="salir" class="ver">Salir</button>
   </header>
 
-  <button id="nueva" class="boton nueva">＋ Añadir prenda</button>
-  <div class="resumen" id="resumen"></div>
-  <div id="lista" class="lista"></div>
+  <nav class="pestanas" id="pestanas">
+    <button data-p="prendas" class="si">Prendas</button>
+    <button data-p="ajustes">Ajustes de la web</button>
+  </nav>
+
+  <div id="p-prendas">
+    <button id="nueva" class="boton nueva">＋ Añadir prenda</button>
+    <div class="resumen" id="resumen"></div>
+    <div id="lista" class="lista"></div>
+  </div>
+
+  <div id="p-ajustes" class="ajustes oculto">
+    <h3>Tipo de letra</h3>
+    <div class="fuentes" id="fuentes"></div>
+
+    <h3>Portada</h3>
+    <label>Frase grande<input id="aj-titulo" placeholder="Para invitadas, madrinas y fiestas"></label>
+    <p class="ayuda">Fotos de la portada (máximo 4). Para añadir una: en Prendas, toca la foto de una prenda y pulsa «Poner en portada».</p>
+    <div class="portada-ed" id="aj-portada"></div>
+
+    <h3>Categorías</h3>
+    <p class="ayuda">Cambia el nombre y se cambia en todas sus prendas. Las flechas cambian el orden en la web.</p>
+    <div id="aj-cats"></div>
+    <div class="fila-nueva"><input id="aj-cat-nueva" placeholder="Nueva categoría (Bisutería, Pendientes, Pantalones…)"><button type="button" class="boton" id="aj-cat-anadir">Añadir</button></div>
+
+    <p class="msg" id="aj-msg"></p>
+    <button class="boton" id="aj-guardar">Guardar ajustes</button>
+  </div>
 </section>
+
+<!-- Ver foto en grande -->
+<div class="visor oculto" id="visor">
+  <img id="visor-img" alt="">
+  <div class="visor-botones">
+    <button class="boton borde" id="visor-portada">★ Poner en portada</button>
+    <button class="boton borde oculto" id="visor-quitar">Quitar esta foto</button>
+    <button class="boton" id="visor-cerrar">Cerrar</button>
+  </div>
+</div>
 
 <!-- Formulario -->
 <dialog id="dlg">
   <form id="form" method="dialog">
     <h2 id="form-titulo">Nueva prenda</h2>
 
-    <div class="lbl">Fotos <small>(la primera es la portada; toca una para quitarla)</small></div>
+    <div class="lbl">Fotos <small>(toca una para verla en grande)</small></div>
     <div class="fotos" id="fotos"></div>
     <label class="boton borde subir">📷 Hacer o elegir fotos<input type="file" accept="image/*" multiple id="archivos" hidden></label>
 
     <label>Nombre<input name="nombre" required placeholder="Vestido midi satinado"></label>
     <div class="fila">
       <label>Precio de venta (€)<input name="precio" inputmode="decimal" placeholder="129,90"></label>
-      <label>Tipo<input name="categoria" list="cats" placeholder="Vestidos"></label>
+      <label>Tipo<select name="categoria" id="sel-cat"></select></label>
     </div>
+    <label>Precio rebajado (€) <small class="min">vacío = sin rebaja</small><input name="rebaja" inputmode="decimal" placeholder="Solo si está de rebajas"></label>
     <div class="fila privado">
       <label>Referencia<input name="referencia" placeholder="2701E"></label>
       <label>Precio de compra (€)<input name="compra" inputmode="decimal" placeholder="88,00"></label>
@@ -67,8 +103,7 @@
     <div class="lbl">Colores <small>(toca × para quitar un color que no tengáis)</small></div>
     <div class="chips colores-ed" id="colores"></div>
     <input name="nuevo_color" placeholder="Añadir color (escribe y pulsa Intro)">
-    <datalist id="cats"></datalist>
-
+    
     <div class="lbl">Tallas</div>
     <div class="chips" id="tallas"></div>
     <input name="otras" placeholder="Otras tallas, separadas por comas (36, 38…)">
@@ -92,6 +127,6 @@
   </form>
 </dialog>
 
-<script type="module" src="js/admin.js?v=9"></script>
+<script type="module" src="js/admin.js?v=10"></script>
 </body>
 </html>

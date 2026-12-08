@@ -1,11 +1,13 @@
-import * as C from './config.js?v=9';
-import { listarPrendas, urlFoto } from './db.js?v=9';
-import { esc, euros, provisional, ICONOS } from './comun.js?v=9';
-import { muestra } from './colores.js?v=9';
+import * as C from './config.js?v=10';
+import { listarPrendas, urlFoto } from './db.js?v=10';
+import { esc, euros, provisional, ICONOS } from './comun.js?v=10';
+import { muestra } from './colores.js?v=10';
+import { leerAjustes, aplicarFuente } from './ajustes.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 let prendas = [];
 let filtro = 'Todo';
+let ajustes = null;
 
 // ---------- Textos y contacto desde config.js ----------
 $('aviso').textContent = C.AVISO;
@@ -27,10 +29,19 @@ $('enlaces-pie').innerHTML = enlaces.map((e) => `<a href="${e.url}" target="_bla
 $('contacto-visita').innerHTML = `<a class="boton" href="${enlaces.at(-1).url}" target="_blank" rel="noopener">Cómo llegar</a>`;
 
 const fotosDe = (p) => (p.fotos?.length ? p.fotos.map(urlFoto) : [provisional('#C9A9A0', p.categoria)]);
-const precioTxt = (p) => (p.precio != null ? euros(p.precio) : 'Consultar precio');
+const enRebaja = (p) => p.precio_rebaja != null && p.precio_rebaja !== '';
+const precioTxt = (p) => (enRebaja(p)
+  ? `<s>${euros(p.precio)}</s> <span class="rebajado">${euros(p.precio_rebaja)}</span>`
+  : p.precio != null ? euros(p.precio) : 'Consultar precio');
 
 // ---------- Catálogo ----------
 async function cargar() {
+  ajustes = await leerAjustes().catch(() => null) || {};
+  aplicarFuente(ajustes.fuente);
+  if (ajustes.titulo) $('titulo-portada').textContent = ajustes.titulo;
+  const port = (ajustes.portada || []).slice(0, 4);
+  $('triptico').style.gridTemplateColumns = `repeat(${port.length || 1}, 1fr)`;
+  $('triptico').innerHTML = port.map((f) => `<img src="${esc(urlFoto(f))}" alt="">`).join('');
   try {
     prendas = await listarPrendas();
   } catch (e) {
@@ -43,7 +54,9 @@ async function cargar() {
 }
 
 function pintarFiltros() {
-  const cats = ['Todo', ...new Set(prendas.map((p) => p.categoria).filter(Boolean))];
+  const usadas = new Set(prendas.map((p) => p.categoria).filter(Boolean));
+  const orden = (ajustes?.categorias || []).filter((c) => usadas.has(c));
+  const cats = ['Todo', ...(prendas.some(enRebaja) ? ['Rebajas'] : []), ...new Set([...orden, ...usadas])];
   $('filtros').innerHTML = cats.map((c) => `<button class="${c === filtro ? 'activo' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
 }
 $('filtros').addEventListener('click', (e) => {
@@ -55,13 +68,14 @@ const bolitas = (p) => (p.colores?.length > 1 || (p.colores?.length === 1)
   ? `<div class="bolitas">${p.colores.map((c) => `<i title="${esc(c.nombre)}" style="background:${muestra(c.nombre)}"></i>`).join('')}</div>` : '');
 
 function pintar() {
-  const lista = prendas.filter((p) => filtro === 'Todo' || p.categoria === filtro)
+  const lista = prendas.filter((p) => filtro === 'Todo' || (filtro === 'Rebajas' ? enRebaja(p) : p.categoria === filtro))
     .sort((a, b) => (a.estado === 'vendido') - (b.estado === 'vendido'));
   if (!lista.length) { $('rejilla').innerHTML = '<p class="vacio">Pronto habrá novedades aquí.</p>'; return; }
   $('rejilla').innerHTML = lista.map((p) => {
     const f = fotosDe(p);
     const etiqueta = p.estado === 'vendido' ? '<span class="etiqueta">Agotado</span>'
       : p.estado === 'reservado' ? '<span class="etiqueta">Reservado</span>'
+      : enRebaja(p) ? `<span class="etiqueta rebaja">Rebaja${p.precio ? ` −${Math.round(100 - p.precio_rebaja * 100 / p.precio)}%` : ''}</span>`
       : p.novedad ? '<span class="etiqueta nueva">Nuevo</span>' : '';
     return `<button class="prenda ${p.estado}" data-id="${esc(p.id ?? p.referencia)}">
       <div class="foto"><img src="${esc(f[0])}" alt="${esc(p.nombre)}" loading="lazy">${f[1] ? `<img src="${esc(f[1])}" alt="" loading="lazy">` : ''}${etiqueta}</div>
@@ -101,6 +115,7 @@ function abrir(p, colorSel) {
       ${p.descripcion ? `<p class="desc">${esc(p.descripcion)}</p>` : ''}
       ${p.colores?.length ? `<div class="lbl">Color${col ? `: <b>${esc(col.nombre)}</b>` : ''}</div>
         <div class="colores">${p.colores.map((c) => `<button data-color="${esc(c.nombre)}" class="${c === col ? 'si' : ''}" title="${esc(c.nombre)}"><i style="background:${muestra(c.nombre)}"></i>${esc(c.nombre)}</button>`).join('')}</div>` : ''}
+      ${p.referencia ? `<div class="referencia">Referencia: <b>${esc(p.referencia)}</b></div>` : ''}
       ${p.tallas?.length ? `<div class="lbl">Tallas</div><div class="tallas">${p.tallas.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
       ${botones.join('')}
       <p class="nota">Recogida en tienda: ${esc(C.DIRECCION)}.<br>Te lo guardamos para que vengas a probártelo.</p>

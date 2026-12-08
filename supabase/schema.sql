@@ -27,6 +27,7 @@ create table if not exists public.prendas (
   estado      text not null default 'disponible' check (estado in ('disponible', 'reservado', 'vendido')),
   novedad     boolean not null default false,
   visible     boolean not null default true,    -- false = oculta en la web pública
+  precio_rebaja numeric(10,2) check (precio_rebaja >= 0),  -- si tiene valor, sale en Rebajas
   orden       integer not null default 0,
   created_at  timestamptz not null default now()
 );
@@ -53,6 +54,18 @@ create policy "costes: solo la tienda" on public.costes
   for all to authenticated using ((select public.es_admin())) with check ((select public.es_admin()));
 
 grant execute on function public.es_admin() to anon, authenticated;
+
+-- Ajustes de la web (tipo de letra, portada, categorías). Una sola fila.
+create table if not exists public.ajustes (
+  id    integer primary key default 1 check (id = 1),
+  datos jsonb not null default '{}'
+);
+alter table public.ajustes enable row level security;
+create policy "ajustes: todo el mundo los lee" on public.ajustes for select to anon, authenticated using (true);
+create policy "ajustes: la tienda los cambia" on public.ajustes for all to authenticated
+  using ((select public.es_admin())) with check ((select public.es_admin()));
+grant select on public.ajustes to anon, authenticated;
+grant insert, update on public.ajustes to authenticated;
 
 -- Permisos de la API (los proyectos nuevos de Supabase ya no los dan solos).
 grant usage on schema public to anon, authenticated;

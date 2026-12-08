@@ -1,8 +1,8 @@
-import { EMAIL_CONTACTO, IVA, RECARGO_EQUIVALENCIA } from './config.js?v=10';
-import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto, renombrarCategoria } from './db.js?v=10';
-import { muestra } from './colores.js?v=10';
-import { leerAjustes, guardarAjustes, aplicarFuente, FUENTES } from './ajustes.js?v=10';
-import { esc, euros, provisional } from './comun.js?v=10';
+import { EMAIL_CONTACTO, IVA, RECARGO_EQUIVALENCIA } from './config.js?v=11';
+import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto, renombrarCategoria } from './db.js?v=11';
+import { muestra } from './colores.js?v=11';
+import { leerAjustes, guardarAjustes, aplicarFuente, FUENTES } from './ajustes.js?v=11';
+import { esc, euros, provisional } from './comun.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
@@ -86,6 +86,7 @@ async function cargar() {
         <div class="botones">
           ${Object.entries(ESTADOS).map(([k, t]) => `<button data-estado="${k}" class="${p.estado === k ? 'si' : ''}">${t}</button>`).join('')}
           <button data-editar>Editar</button>
+          <button data-foto>📷 Foto</button>
         </div>
       </div>
     </div>`).join('') : '<p class="vacio">Aún no hay prendas. Pulsa «Añadir prenda».</p>';
@@ -101,6 +102,7 @@ $('lista').addEventListener('click', async (e) => {
   } catch (err) { console.error(err); alert('No se ha podido guardar: ' + (err.message || err)); return; }
   if (b.dataset.estado || 'visible' in b.dataset) return;
   else if ('editar' in b.dataset) abrir(p);
+  else if ('foto' in b.dataset) { fotoPara = p; $('camara-rapida').click(); }
 });
 
 // ---------- Formulario ----------
@@ -362,6 +364,21 @@ $('aj-guardar').addEventListener('click', async () => {
     $('aj-msg').textContent = 'Guardado. Recarga la web para verlo.';
     cargar();
   } catch (err) { console.error(err); $('aj-msg').textContent = 'No se ha podido guardar: ' + (err.message || err); }
+});
+
+// ---------- Foto rápida: hace la foto y la añade a la prenda sin abrir el formulario ----------
+let fotoPara = null;
+$('camara-rapida').addEventListener('change', async (e) => {
+  const archivo = e.target.files[0]; e.target.value = '';
+  if (!archivo || !fotoPara) return;
+  const p = fotoPara; fotoPara = null;
+  $('resumen').textContent = `Subiendo foto de «${p.nombre}»…`;
+  try {
+    const ruta = await subirFoto(archivo);
+    await guardarPrenda({ id: p.id, fotos: [ruta, ...(p.fotos || [])] });
+    $('resumen').textContent = 'Foto añadida. Es la primera de la prenda.';
+    cargar();
+  } catch (err) { console.error(err); $('resumen').textContent = 'No se ha podido subir la foto: ' + (err.message || err); }
 });
 
 iniciar();

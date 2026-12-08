@@ -1,5 +1,5 @@
 // Ajustes de la web que la tienda cambia desde el panel (pestaña «Ajustes»).
-import { configurado, sb } from './db.js?v=10';
+import { configurado, sb } from './db.js?v=11';
 
 export const FUENTES = {
   elegante:  { nombre: 'Elegante',  titulos: 'Cormorant Garamond', texto: 'Montserrat', url: 'Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Montserrat:wght@300;400;500;600' },

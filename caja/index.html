@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#1C1B1B">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="caja.css?v=1">
+<link rel="stylesheet" href="caja.css?v=2">
 <script src="vendor/supabase.js"></script>
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </head>
 <body>
 
@@ -89,7 +89,11 @@
       <div class="fila">
         <label>Ancho del papel
           <select name="papel"><option value="58">58 mm (la de la tienda)</option><option value="80">80 mm</option></select></label>
-        <label>Tamaño de letra <input name="letra" type="number" min="9" max="16"></label>
+        <label>Tamaño de letra <input name="letra" type="number" min="7" max="16"></label>
+      </div>
+      <div class="fila">
+        <label>Ancho de impresión (mm) <small>baja si se corta</small><input name="anchoImpresion" type="number" min="30" max="80" step="1"></label>
+        <label>Margen izquierdo (mm) <input name="margenIzq" type="number" min="0" max="10" step="0.5"></label>
       </div>
       <div class="fila">
         <label>Prefijo del nº de ticket <input name="prefijo"></label>

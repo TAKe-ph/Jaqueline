@@ -2,7 +2,7 @@
   --negro: #1C1B1B; --rosa: #F6E7E2; --rosa-2: #EFD9D2; --malva: #8A5A55;
   --gris: #77706E; --linea: #E6DEDA; --fondo: #FBF7F5; --verde: #2E7D4F; --rojo: #B3261E;
   --serif: Georgia, 'Times New Roman', serif; --sans: 'Segoe UI', system-ui, sans-serif;
-  --papel: 58mm; --letra: 11px;
+  --papel: 44mm; --letra: 10px; --margen: 0mm;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
@@ -128,15 +128,17 @@ dialog::backdrop { background: rgba(28, 27, 27, .55); }
 .aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--negro); color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 50; }
 
 /* Ticket (vista previa e impresión) */
-.ticket { width: var(--papel); background: #fff; color: #000; font: var(--letra)/1.35 'Courier New', monospace; padding: 4mm 3mm; }
+.ticket { width: var(--papel); overflow-wrap: anywhere; word-break: break-word; background: #fff; color: #000; font: var(--letra)/1.35 'Courier New', monospace; padding: 4mm 3mm; }
 .ticket .c { text-align: center; }
 .ticket img { display: block; margin: 0 auto 2mm; max-width: 100%; }
 .ticket .tit { font: bold calc(var(--letra) * 1.5) var(--serif); text-align: center; }
 .ticket .pre { white-space: pre-wrap; text-align: center; }
 .ticket hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
-.ticket table { width: 100%; border-collapse: collapse; }
+.ticket table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.ticket td:first-child { width: auto; }
+.ticket td.d { width: 42%; }
 .ticket td { vertical-align: top; padding: 0; }
-.ticket td.d { text-align: right; white-space: nowrap; padding-left: 2mm; }
+.ticket td.d { text-align: right; white-space: nowrap; padding-left: 1mm; }
 .ticket .sub { font-size: .9em; }
 .ticket .grande { font-size: 1.35em; font-weight: bold; }
 
@@ -146,7 +148,7 @@ dialog::backdrop { background: rgba(28, 27, 27, .55); }
   body > *:not(#impresion) { display: none !important; }
   body { background: #fff; display: block; }
   #impresion { display: block; }
-  #impresion .ticket { padding-left: 1mm; padding-right: 1mm; }
+  #impresion .ticket { padding: 2mm 0 6mm; margin-left: var(--margen); }
   .salto { break-after: page; }
 }
 

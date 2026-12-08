@@ -54,8 +54,8 @@ const TICKET_INICIAL = {
   titulo: NOMBRE_TIENDA,
   cabecera: ['Women collection', DIRECCION, 'NIF: ', WHATSAPP ? 'Tel. ' + WHATSAPP.replace(/^34/, '') : '', INSTAGRAM ? 'Instagram @' + INSTAGRAM : ''].filter((x) => x !== '').join('\n'),
   pie: '¡Gracias por tu compra!\nCambios en 15 días con este ticket.\nNo se devuelve dinero.',
-  papel: 58, letra: 11, prefijo: 'T', copias: 1,
-  desgloseIva: true, verReferencia: true, agotarWeb: true,
+  papel: 58, anchoImpresion: 44, margenIzq: 0, letra: 10, prefijo: 'T', copias: 1,
+  version: 2, desgloseIva: true, verReferencia: true, agotarWeb: true,
 };
 
 // ---------- Supabase ----------
@@ -335,8 +335,9 @@ const soloConCuenta = () => { if (!E.ejemplo) return false; aviso('Primero entra
 
 // ---------- TICKET ----------
 function aplicarPapel(t = E.ticket) {
-  // Ancho que de verdad imprime la térmica: 48 mm en papel de 58, 72 mm en papel de 80.
-  document.documentElement.style.setProperty('--papel', `${t.papel == 58 ? 48 : 72}mm`);
+  // Ancho que de verdad imprime la térmica (se ajusta en ⚙️ Ajustes).
+  document.documentElement.style.setProperty('--papel', `${t.anchoImpresion || (t.papel == 58 ? 44 : 70)}mm`);
+  document.documentElement.style.setProperty('--margen', `${t.margenIzq || 0}mm`);
   document.documentElement.style.setProperty('--letra', `${t.letra}px`);
 }
 function cabeceraTicket(t) {
@@ -519,6 +520,7 @@ const ventaEjemplo = () => ({
 });
 formT.oninput = async (e) => {
   const el = e.target; if (!el.name) return;
+  if (el.name === 'papel') { E.ticket.anchoImpresion = Number(el.value) == 58 ? 44 : 70; formT.anchoImpresion.value = E.ticket.anchoImpresion; }
   E.ticket[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'number' || el.type === 'range' || el.tagName === 'SELECT' ? Number(el.value) : el.value;
   await guardar('ticket', E.ticket); pintarPrevia();
 };
@@ -575,6 +577,7 @@ $('#exportar').onclick = () => {
     leer('ticket', null), leer('carrito', []), leer('ultimaSync', null), leer('dispositivo', ''),
   ]);
   E.ticket = { ...TICKET_INICIAL, ...(E.ticket || {}) };
+  if (!E.ticket.version) { E.ticket.anchoImpresion = 44; E.ticket.letra = Math.min(E.ticket.letra, 10); E.ticket.version = 2; guardar('ticket', E.ticket); }
   if (!E.dispositivo) { E.dispositivo = 'caja-' + uuid().slice(0, 6); guardar('dispositivo', E.dispositivo); }
   // Sin internet y sin datos todavía: enseña el catálogo de ejemplo de la web para poder probar.
   if (!E.prendas.length) {

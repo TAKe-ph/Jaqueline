@@ -619,11 +619,13 @@ function familiaDe(l) {
   if (p?.categoria) return p.categoria;
   return E.rapidos.find((r) => r.nombre === l.nombre)?.nombre || 'Otros';
 }
+// En modo prueba (sin entrar con la cuenta) las ventas de prueba también cuentan en gráficos y cierre.
+const cuenta = (v) => !v.prueba || E.ejemplo;
 function pintarGraficos() {
   const dias = diasDelPeriodo(), claves = dias.map((d) => hoy(d));
   const porDia = Object.fromEntries(claves.map((k) => [k, 0])), fam = {};
   for (const v of E.ventas) {
-    if (v.anulada || v.prueba) continue;
+    if (v.anulada || !cuenta(v)) continue;
     const k = hoy(new Date(v.fecha)); if (!(k in porDia)) continue;
     porDia[k] += v.total;
     const bruto = v.lineas.reduce((a, l) => a + (l.importe ?? importeLinea(l)), 0) || 1;
@@ -696,7 +698,7 @@ function verVenta(v) {
 }
 // ----- Cierre de caja: resumen en pantalla, se guarda en el portátil; imprimir es opcional y corto -----
 function datosCierre(dia) {
-  const vs = E.ventas.filter((v) => hoy(new Date(v.fecha)) === dia && !v.prueba), r = resumen(vs), fam = {};
+  const vs = E.ventas.filter((v) => hoy(new Date(v.fecha)) === dia && cuenta(v)), r = resumen(vs), fam = {};
   for (const v of vs) if (!v.anulada) {
     const bruto = v.lineas.reduce((a, l) => a + (l.importe ?? importeLinea(l)), 0) || 1;
     for (const l of v.lineas) { const f = familiaDe(l); fam[f] = r2((fam[f] || 0) + (l.importe ?? importeLinea(l)) * v.total / bruto); }
@@ -710,6 +712,7 @@ function verCierre(c) {
   $('#cierre-cuerpo').innerHTML = `<div class="tarjetas mini">
       <div><span>Total</span><b>${euros(c.total)}</b></div><div><span>Efectivo</span><b>${euros(c.efectivo)}</b></div>
       <div><span>Tarjeta</span><b>${euros(c.tarjeta)}</b></div><div><span>Bizum</span><b>${euros(c.bizum)}</b></div></div>
+    ${E.ejemplo ? '<p class="nota">⚠ Modo prueba: estás sin entrar con la cuenta de la tienda, así que estas ventas no se suben a la web.</p>' : ''}
     <p>${c.tickets} tickets · ${c.prendas} prendas${c.anuladas ? ` · ${c.anuladas} anuladas` : ''}</p>
     ${c.familias.length ? `<h3>Por familias</h3><table class="tabla">${c.familias.map(([f, n]) => `<tr><td>${esc(f)}</td><td>${euros(n)}</td></tr>`).join('')}</table>` : ''}
     <p class="nota">${E.cierres.some((x) => x.dia === c.dia && x.guardado === c.guardado) ? 'Guardado el ' + fechaLarga(c.guardado) : 'Aún no está guardado.'}</p>`;

@@ -739,7 +739,7 @@ function verCierre(c) {
   $('#guardar-cierre').onclick = async () => {
     const nuevo = datosCierre(c.dia);
     E.cierres = [nuevo, ...E.cierres.filter((x) => x.dia !== c.dia)].sort((a, b) => b.dia.localeCompare(a.dia));
-    await guardar('cierres', E.cierres); verCierre(nuevo); pintarCierres(); aviso('Cierre guardado');
+    await guardar('cierres', E.cierres); pintarCierres(); $('#dlg-cierre').close(); aviso(`✔ Cierre guardado: ${euros(nuevo.total)}. Lo tienes abajo en «Cierres guardados».`);
   };
   $('#imprimir-cierre').onclick = () => imprimir([`<div class="ticket${E.ticket.negrita ? ' negrita' : ''}">
     <div class="c">CIERRE DE CAJA</div><div class="c">${fechaDe(c.dia).toLocaleDateString('es-ES')}</div><hr>

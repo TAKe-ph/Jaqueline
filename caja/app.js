@@ -346,28 +346,58 @@ function pedirPrecio(nombre = 'Artículo', icono = '') {
 $('#libre').onclick = () => pedirPrecio();
 
 // ---------- Botones rápidos (chaquetas, jerseys…): sin precio fijo ----------
+// Cada botón: { icono, nombre }. Un grupo (p. ej. Bisutería) lleva esGrupo: true y sus botones llevan grupo: 'Bisutería'.
 const RAPIDOS_INICIALES = [
-  ['👗', 'Vestidos'], ['🧥', 'Chaquetas'], ['🧶', 'Jerseys'], ['👖', 'Pantalones'], ['🪢', 'Cinturones'], ['💎', 'Pendientes'],
-  ['📿', 'Collares'], ['✨', 'Bisutería varia'], ['🎀', 'Corsets'], ['🏃‍♀️', 'Ropa de deporte'], ['🏷️', 'Rebajas'],
-].map(([icono, nombre]) => ({ icono, nombre }));
+  { icono: '👗', nombre: 'Vestidos' }, { icono: '👚', nombre: 'Blusas' }, { icono: '👘', nombre: 'Conjuntos' },
+  { icono: '🧥', nombre: 'Chaquetas' }, { icono: '🧶', nombre: 'Jerseys' }, { icono: '👖', nombre: 'Pantalones' },
+  { icono: '💍', nombre: 'Bisutería', esGrupo: true },
+  { icono: '💎', nombre: 'Pendientes', grupo: 'Bisutería' }, { icono: '📿', nombre: 'Collares', grupo: 'Bisutería' },
+  { icono: '🪢', nombre: 'Cinturones', grupo: 'Bisutería' }, { icono: '✨', nombre: 'Bisutería varia', grupo: 'Bisutería' },
+  { icono: '🎀', nombre: 'Corsets' }, { icono: '🏃‍♀️', nombre: 'Ropa de deporte' }, { icono: '🏷️', nombre: 'Rebajas' },
+];
+const grupos = () => E.rapidos.filter((r) => r.esGrupo).map((r) => r.nombre);
+const esPrincipal = (r) => !r.grupo || !grupos().includes(r.grupo);
 function pintarRapidos() {
-  $('#rapidos-venta').innerHTML = E.rapidos.map((r, i) => `<button data-i="${i}"><span>${esc(r.icono)}</span>${esc(r.nombre)}</button>`).join('');
-  $$('#rapidos-venta button').forEach((b) => (b.onclick = () => { const r = E.rapidos[b.dataset.i]; pedirPrecio(r.nombre, r.icono); }));
+  $('#rapidos-venta').innerHTML = E.rapidos.map((r, i) => esPrincipal(r)
+    ? `<button data-i="${i}" class="${r.esGrupo ? 'grupo' : ''}"><span>${esc(r.icono)}</span>${esc(r.nombre)}${r.esGrupo ? ' ›' : ''}</button>` : '').join('');
+  $$('#rapidos-venta button').forEach((b) => (b.onclick = () => {
+    const r = E.rapidos[b.dataset.i];
+    if (!r.esGrupo) return pedirPrecio(r.nombre, r.icono);
+    // Grupo: elegir qué es (pendiente, collar…)
+    const hijos = E.rapidos.filter((x) => x.grupo === r.nombre && !x.esGrupo);
+    $('#var-titulo').textContent = `${r.icono} ${r.nombre}`;
+    $('#var-opciones').innerHTML = hijos.map((h) => `<button value="${esc(h.nombre)}" class="opcion-grande"><span>${esc(h.icono)}</span>${esc(h.nombre)}</button>`).join('')
+      || '<p class="nota">Este grupo está vacío. Añade botones dentro desde ⚙️ Ajustes.</p>';
+    const d = $('#dlg-variante');
+    d.onclose = () => { const h = hijos.find((x) => x.nombre === d.returnValue); if (h) pedirPrecio(h.nombre, h.icono); };
+    d.returnValue = ''; d.showModal();
+  }));
 }
 function pintarListaRapidos() {
-  $('#lista-rapidos').innerHTML = E.rapidos.map((r, i) => `<div class="rapido-ed" data-i="${i}">
+  const gs = grupos();
+  $('#lista-rapidos').innerHTML = E.rapidos.map((r, i) => `<div class="rapido-ed ${r.esGrupo ? 'es-grupo' : esPrincipal(r) ? '' : 'dentro'}" data-i="${i}">
     <input class="ico" value="${esc(r.icono)}" data-k="icono" maxlength="4"><input value="${esc(r.nombre)}" data-k="nombre">
+    ${r.esGrupo ? '<span class="donde">Grupo</span>' : `<select data-k="grupo" class="donde"><option value="">Principal</option>${gs.map((g) => `<option ${r.grupo === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>`}
     <button data-m="-1" title="Subir">▲</button><button data-m="1" title="Bajar">▼</button><button data-m="x" title="Quitar" class="rojo">✕</button></div>`).join('');
-  $$('#lista-rapidos input').forEach((inp) => (inp.oninput = () => { E.rapidos[inp.parentElement.dataset.i][inp.dataset.k] = inp.value; guardarRapidos(false); }));
+  $$('#lista-rapidos input, #lista-rapidos select').forEach((inp) => (inp.oninput = () => {
+    const r = E.rapidos[inp.parentElement.dataset.i], k = inp.dataset.k;
+    if (k === 'nombre' && r.esGrupo) for (const x of E.rapidos) if (x.grupo === r.nombre) x.grupo = inp.value; // renombrar grupo
+    r[k] = inp.value;
+    guardarRapidos(k === 'grupo');
+  }));
   $$('#lista-rapidos button').forEach((b) => (b.onclick = () => {
     const i = Number(b.parentElement.dataset.i), m = b.dataset.m;
-    if (m === 'x') { const [quitado] = E.rapidos.splice(i, 1); aviso(`Quitado «${quitado.nombre}»`, () => { E.rapidos.splice(i, 0, quitado); guardarRapidos(true); }); }
-    else { const j = i + Number(m); if (j < 0 || j >= E.rapidos.length) return; [E.rapidos[i], E.rapidos[j]] = [E.rapidos[j], E.rapidos[i]]; }
+    if (m === 'x') {
+      const [quitado] = E.rapidos.splice(i, 1);
+      const sueltos = quitado.esGrupo ? E.rapidos.filter((x) => x.grupo === quitado.nombre) : [];
+      aviso(sueltos.length ? `Quitado el grupo «${quitado.nombre}»: sus botones pasan a la principal` : `Quitado «${quitado.nombre}»`, () => { E.rapidos.splice(i, 0, quitado); guardarRapidos(true); });
+    } else { const j = i + Number(m); if (j < 0 || j >= E.rapidos.length) return; [E.rapidos[i], E.rapidos[j]] = [E.rapidos[j], E.rapidos[i]]; }
     guardarRapidos(true);
   }));
 }
 function guardarRapidos(repintar) { guardar('rapidos', E.rapidos); pintarRapidos(); if (repintar) pintarListaRapidos(); }
 $('#nuevo-rapido').onclick = () => { E.rapidos.push({ icono: '🛍️', nombre: 'Nuevo' }); guardarRapidos(true); $('#lista-rapidos .rapido-ed:last-child input:not(.ico)').select(); };
+$('#nuevo-grupo').onclick = () => { E.rapidos.push({ icono: '📁', nombre: 'Nuevo grupo', esGrupo: true }); guardarRapidos(true); $('#lista-rapidos .rapido-ed:last-child input:not(.ico)').select(); };
 $('#dlg-libre').onclose = () => {
   if ($('#dlg-libre').returnValue !== 'ok') return;
   const f = $('#form-libre');
@@ -933,9 +963,19 @@ $('#exportar').onclick = () => {
     leer('ticket', null), leer('carrito', []), leer('ultimaSync', null), leer('dispositivo', ''),
   ]);
   E.rapidos = await leer('rapidos', null) || RAPIDOS_INICIALES;
-  if (!(await leer('rapidosVestidos', false))) { // añadir «Vestidos» a los botones que ya estaban guardados
-    if (!E.rapidos.some((r) => r.nombre === 'Vestidos')) E.rapidos.unshift({ icono: '👗', nombre: 'Vestidos' });
-    guardar('rapidos', E.rapidos); guardar('rapidosVestidos', true);
+  if (!(await leer('rapidosGrupos', false))) { // Bisutería como grupo + Blusas y Conjuntos (para los botones ya guardados)
+    const tiene = (n) => E.rapidos.some((r) => r.nombre === n);
+    if (!tiene('Vestidos')) E.rapidos.unshift({ icono: '👗', nombre: 'Vestidos' });
+    const tras = E.rapidos.findIndex((r) => r.nombre === 'Vestidos') + 1;
+    if (!tiene('Conjuntos')) E.rapidos.splice(tras, 0, { icono: '👘', nombre: 'Conjuntos' });
+    if (!tiene('Blusas')) E.rapidos.splice(tras, 0, { icono: '👚', nombre: 'Blusas' });
+    if (!E.rapidos.some((r) => r.esGrupo)) {
+      const dentro = ['Pendientes', 'Collares', 'Cinturones', 'Bisutería varia'];
+      const pos = E.rapidos.findIndex((r) => dentro.includes(r.nombre));
+      E.rapidos.splice(pos < 0 ? E.rapidos.length : pos, 0, { icono: '💍', nombre: 'Bisutería', esGrupo: true });
+      for (const r of E.rapidos) if (dentro.includes(r.nombre)) r.grupo = 'Bisutería';
+    }
+    guardar('rapidos', E.rapidos); guardar('rapidosGrupos', true);
   }
   E.verPrecios = await leer('verPrecios', false);
   $('#ver-precios').checked = E.verPrecios;

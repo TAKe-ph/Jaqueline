@@ -55,7 +55,7 @@ const TICKET_INICIAL = {
   cabecera: ['Women collection', DIRECCION, 'NIF: ', WHATSAPP ? 'Tel. ' + WHATSAPP.replace(/^34/, '') : '', INSTAGRAM ? 'Instagram @' + INSTAGRAM : ''].filter((x) => x !== '').join('\n'),
   pie: '¡Gracias por tu compra!\nCambios en 15 días con este ticket.\nNo se devuelve dinero.',
   papel: 58, anchoImpresion: 44, margenIzq: 3, letra: 11, prefijo: 'T', copias: 1,
-  version: 4, negrita: true, multiplicadores: '1,15 1,25 1,5 2 2,5', desgloseIva: true, verReferencia: true, agotarWeb: true,
+  version: 4, negrita: true, multiplicadores: '1,15 1,25 1,5 2 2,5', descuentos: '10 15 20 30 70', desgloseIva: true, verReferencia: true, agotarWeb: true,
 };
 
 // ---------- Supabase ----------
@@ -269,7 +269,7 @@ function pintarCalc() {
     + `<label class="mult-libre">× <input id="mult-libre" type="text" inputmode="decimal" placeholder="otro" value="${multElegido && !multiplicadores().includes(multElegido) ? String(multElegido).replace('.', ',') : ''}"></label>`;
   $$('#mults button').forEach((b) => (b.onclick = () => aplicarMult(Number(b.dataset.m))));
   const libre = $('#mult-libre');
-  libre.oninput = () => { const m = numero(libre.value); if (m > 0) { multElegido = m; f.precio.value = r2(costeTotal() * m); infoCalc(); } };
+  libre.oninput = () => { const m = numero(libre.value); if (m > 0) { multElegido = m; f.precio.value = fmt(costeTotal() * m); infoCalc(); } };
   infoCalc();
 }
 function infoCalc() {
@@ -278,18 +278,55 @@ function infoCalc() {
     : `Coste${f.conImpuestos.checked ? ` con IVA ${IVA}% + RE ${String(RECARGO_EQUIVALENCIA).replace('.', ',')}%` : ''}: <b>${euros(ct)}</b>`
       + (precio ? ` · Ganas <b>${euros(precio - ct)}</b> (×${(precio / ct).toFixed(2).replace('.', ',')})` : '');
 }
-function aplicarMult(m) { multElegido = m; $('#form-libre').precio.value = r2(costeTotal() * m); pintarCalc(); }
+function aplicarMult(m) { multElegido = m; $('#form-libre').precio.value = fmt(costeTotal() * m); pintarCalc(); }
 $('#form-libre').coste.oninput = $('#form-libre').conImpuestos.onchange = () => {
-  if (multElegido && costeTotal()) $('#form-libre').precio.value = r2(costeTotal() * multElegido);
+  if (multElegido && costeTotal()) $('#form-libre').precio.value = fmt(costeTotal() * multElegido);
   pintarCalc();
 };
-$('#form-libre').precio.oninput = infoCalc;
+$('#form-libre').precio.oninput = () => { infoCalc(); pintarDescuentos($('#form-libre')); };
+
+// ---------- Teclado numérico en pantalla (para usar con el ratón) y descuentos rápidos ----------
+const fmt = (n) => String(r2(n)).replace('.', ',');
+for (const form of [$('#form-libre'), $('#form-linea')]) {
+  form.objetivo = form.precio;
+  form.addEventListener('focusin', (e) => { if (e.target.matches('input[inputmode]')) form.objetivo = e.target; });
+  $$('.teclado button', form).forEach((b) => {
+    b.onmousedown = (e) => e.preventDefault(); // que el cursor no salga del recuadro
+    b.onclick = () => {
+      const inp = form.objetivo, t = b.dataset.t;
+      if (t === 'borrar') inp.value = inp.value.slice(0, -1);
+      else if (t === 'limpiar') inp.value = '';
+      else if (b.textContent === ',') { if (inp.inputMode === 'decimal' && !/[.,]/.test(inp.value)) inp.value = (inp.value || '0') + ','; }
+      else inp.value += b.textContent;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+  });
+  form.addEventListener('input', () => pintarDescuentos(form));
+}
+const listaDescuentos = () => String(E.ticket.descuentos || '').split(/[\s;]+/).map(numero).filter((x) => x > 0 && x <= 100);
+function pintarDescuentos(form) {
+  const cont = $('.descs', form), dto = form.dto || 0, lista = listaDescuentos();
+  cont.innerHTML = `<button type="button" data-d="0" class="${!dto ? 'si' : ''}">Sin dto.</button>`
+    + lista.map((d) => `<button type="button" data-d="${d}" class="${d === dto ? 'si' : ''}">−${fmt(d)} %</button>`).join('')
+    + `<label class="mult-libre">− <input class="dto-libre" inputmode="decimal" placeholder="otro" value="${dto && !lista.includes(dto) ? fmt(dto) : ''}"> %</label>`;
+  $$('button', cont).forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => { form.dto = Number(b.dataset.d); pintarDescuentos(form); }; });
+  const libre = $('.dto-libre', cont);
+  libre.oninput = (e) => { e.stopPropagation(); form.dto = Math.min(100, Math.max(0, numero(libre.value) || 0)); finalDe(form); $$('button', cont).forEach((b) => b.classList.toggle('si', Number(b.dataset.d) === form.dto)); };
+  finalDe(form);
+}
+function finalDe(form) {
+  const precio = numero(form.precio.value) || 0, cant = Math.max(1, numero(form.cantidad.value) || 1), dto = form.dto || 0;
+  const total = r2(precio * cant * (1 - dto / 100));
+  $('.final', form).innerHTML = !precio ? '' : dto
+    ? `Precio final: <b>${euros(total)}</b> <s>${euros(precio * cant)}</s> · ahorra ${euros(precio * cant - total)}`
+    : `Total: <b>${euros(total)}</b>`;
+}
 
 function pedirPrecio(nombre = 'Artículo', icono = '') {
   const d = $('#dlg-libre'), f = $('#form-libre');
-  f.reset(); f.nombre.value = nombre; multElegido = null; familiaActual = icono ? nombre : null; pintarCalc();
+  f.reset(); f.nombre.value = nombre; multElegido = null; familiaActual = icono ? nombre : null; f.dto = 0; f.objetivo = f.precio; pintarCalc(); pintarDescuentos(f);
   $('#libre-titulo').textContent = icono ? `${icono} ${nombre}` : 'Artículo libre';
-  d.returnValue = ''; d.showModal(); f.coste.focus();
+  d.returnValue = ''; d.showModal(); f.precio.focus();
 }
 $('#libre').onclick = () => pedirPrecio();
 
@@ -319,16 +356,17 @@ $('#nuevo-rapido').onclick = () => { E.rapidos.push({ icono: '🛍️', nombre: 
 $('#dlg-libre').onclose = () => {
   if ($('#dlg-libre').returnValue !== 'ok') return;
   const f = $('#form-libre');
-  E.carrito.push({ prenda_id: null, nombre: f.nombre.value.trim() || 'Artículo', referencia: '', variante: '', cantidad: Math.max(1, Number(f.cantidad.value) || 1), precio: r2(f.precio.value), descuento: 0, familia: familiaActual || 'Otros', ...(costeTotal() ? { coste: costeTotal() } : {}) });
+  if (!(numero(f.precio.value) > 0)) return aviso('Falta el precio');
+  E.carrito.push({ prenda_id: null, nombre: f.nombre.value.trim() || 'Artículo', referencia: '', variante: '', cantidad: Math.max(1, Math.round(numero(f.cantidad.value)) || 1), precio: r2(numero(f.precio.value)), descuento: f.dto || 0, familia: familiaActual || 'Otros', ...(costeTotal() ? { coste: costeTotal() } : {}) });
   guardar('carrito', E.carrito); pintarCarrito();
 };
 function editarLinea(i) {
   const l = E.carrito[i], f = $('#form-linea'), d = $('#dlg-linea');
   $('#linea-titulo').textContent = l.nombre + (l.variante ? ' · ' + l.variante : '');
-  f.precio.value = l.precio; f.descuento.value = l.descuento || 0;
+  f.precio.value = fmt(l.precio); f.cantidad.value = l.cantidad; f.dto = l.descuento || 0; f.objetivo = f.precio; pintarDescuentos(f);
   d.onclose = () => {
     if (d.returnValue === 'quitar') E.carrito.splice(i, 1);
-    if (d.returnValue === 'ok') { l.precio = r2(f.precio.value); l.descuento = Math.min(100, Math.max(0, Number(f.descuento.value) || 0)); }
+    if (d.returnValue === 'ok') { l.precio = r2(numero(f.precio.value)); l.cantidad = Math.max(1, Math.round(numero(f.cantidad.value)) || 1); l.descuento = f.dto || 0; }
     guardar('carrito', E.carrito); pintarCarrito();
   };
   d.returnValue = ''; d.showModal();

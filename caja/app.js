@@ -240,7 +240,7 @@ function totales(lineas, descTotal) {
 }
 function pintarCarrito() {
   $('#lineas').innerHTML = E.carrito.map((l, i) => `<div class="linea">
-    <div class="n" data-i="${i}">${esc(l.nombre)}<small>${esc([l.variante, l.referencia].filter(Boolean).join(' · '))} · ${euros(l.precio)}</small>
+    <div class="n" data-i="${i}">${esc(l.nombre)}<small>${esc([l.variante, l.referencia, euros(l.precio)].filter(Boolean).join(' · '))}</small>
       ${l.descuento ? `<span class="dto">−${l.descuento}%</span>` : ''}</div>
     <div class="imp">${euros(importeLinea(l))}</div>
     <div class="cant"><button data-i="${i}" data-d="-1">−</button><b>${l.cantidad}</b><button data-i="${i}" data-d="1">＋</button></div>
@@ -255,11 +255,41 @@ function pintarCarrito() {
 }
 $('#desc-total').oninput = pintarCarrito;
 $('#vaciar').onclick = () => { if (E.carrito.length && confirm('¿Vaciar el ticket?')) { E.carrito = []; $('#desc-total').value = 0; guardar('carrito', []); pintarCarrito(); } };
-$('#libre').onclick = () => { const d = $('#dlg-libre'); $('#form-libre').reset(); d.returnValue = ''; d.showModal(); };
+function pedirPrecio(nombre = 'Artículo', icono = '') {
+  const d = $('#dlg-libre'), f = $('#form-libre');
+  f.reset(); f.nombre.value = nombre;
+  $('#libre-titulo').textContent = icono ? `${icono} ${nombre}` : 'Artículo libre';
+  d.returnValue = ''; d.showModal(); f.precio.focus();
+}
+$('#libre').onclick = () => pedirPrecio();
+
+// ---------- Botones rápidos (chaquetas, jerseys…): sin precio fijo ----------
+const RAPIDOS_INICIALES = [
+  ['🧥', 'Chaquetas'], ['🧶', 'Jerseys'], ['👖', 'Pantalones'], ['🪢', 'Cinturones'], ['💎', 'Pendientes'],
+  ['📿', 'Collares'], ['✨', 'Bisutería varia'], ['🎀', 'Corsets'], ['🏃‍♀️', 'Ropa de deporte'], ['🏷️', 'Rebajas'],
+].map(([icono, nombre]) => ({ icono, nombre }));
+function pintarRapidos() {
+  $('#rapidos-venta').innerHTML = E.rapidos.map((r, i) => `<button data-i="${i}"><span>${esc(r.icono)}</span>${esc(r.nombre)}</button>`).join('');
+  $$('#rapidos-venta button').forEach((b) => (b.onclick = () => { const r = E.rapidos[b.dataset.i]; pedirPrecio(r.nombre, r.icono); }));
+}
+function pintarListaRapidos() {
+  $('#lista-rapidos').innerHTML = E.rapidos.map((r, i) => `<div class="rapido-ed" data-i="${i}">
+    <input class="ico" value="${esc(r.icono)}" data-k="icono" maxlength="4"><input value="${esc(r.nombre)}" data-k="nombre">
+    <button data-m="-1" title="Subir">▲</button><button data-m="1" title="Bajar">▼</button><button data-m="x" title="Quitar" class="rojo">✕</button></div>`).join('');
+  $$('#lista-rapidos input').forEach((inp) => (inp.oninput = () => { E.rapidos[inp.parentElement.dataset.i][inp.dataset.k] = inp.value; guardarRapidos(false); }));
+  $$('#lista-rapidos button').forEach((b) => (b.onclick = () => {
+    const i = Number(b.parentElement.dataset.i), m = b.dataset.m;
+    if (m === 'x') { if (!confirm(`¿Quitar «${E.rapidos[i].nombre}»?`)) return; E.rapidos.splice(i, 1); }
+    else { const j = i + Number(m); if (j < 0 || j >= E.rapidos.length) return; [E.rapidos[i], E.rapidos[j]] = [E.rapidos[j], E.rapidos[i]]; }
+    guardarRapidos(true);
+  }));
+}
+function guardarRapidos(repintar) { guardar('rapidos', E.rapidos); pintarRapidos(); if (repintar) pintarListaRapidos(); }
+$('#nuevo-rapido').onclick = () => { E.rapidos.push({ icono: '🛍️', nombre: 'Nuevo' }); guardarRapidos(true); $('#lista-rapidos .rapido-ed:last-child input:not(.ico)').select(); };
 $('#dlg-libre').onclose = () => {
   if ($('#dlg-libre').returnValue !== 'ok') return;
   const f = $('#form-libre');
-  E.carrito.push({ prenda_id: null, nombre: f.nombre.value.trim() || 'Artículo', referencia: '', variante: '', cantidad: 1, precio: r2(f.precio.value), descuento: 0 });
+  E.carrito.push({ prenda_id: null, nombre: f.nombre.value.trim() || 'Artículo', referencia: '', variante: '', cantidad: Math.max(1, Number(f.cantidad.value) || 1), precio: r2(f.precio.value), descuento: 0 });
   guardar('carrito', E.carrito); pintarCarrito();
 };
 function editarLinea(i) {
@@ -506,7 +536,7 @@ function pintarAjustes() {
   for (const el of formT.elements) if (el.name && el.name in t) {
     if (el.type === 'checkbox') el.checked = !!t[el.name]; else el.value = t[el.name];
   }
-  pintarPrevia(); pintarCuenta();
+  pintarPrevia(); pintarCuenta(); pintarListaRapidos();
 }
 function pintarPrevia() {
   aplicarPapel();
@@ -576,6 +606,8 @@ $('#exportar').onclick = () => {
     leer('prendas', []), leer('stockServ', {}), leer('ventas', []), leer('cola', []), leer('contador', {}),
     leer('ticket', null), leer('carrito', []), leer('ultimaSync', null), leer('dispositivo', ''),
   ]);
+  E.rapidos = await leer('rapidos', null) || RAPIDOS_INICIALES;
+  pintarRapidos();
   E.ticket = { ...TICKET_INICIAL, ...(E.ticket || {}) };
   // Ajustes de la térmica de 58 mm tras la primera prueba (se cortaba por la izquierda y salía claro).
   if ((E.ticket.version || 0) < 3) Object.assign(E.ticket, { anchoImpresion: 44, margenIzq: 3, letra: 11 });

@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#1C1B1B">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="caja.css?v=4">
+<link rel="stylesheet" href="caja.css?v=5">
 <script src="vendor/supabase.js"></script>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </head>
 <body>
 
@@ -32,6 +32,7 @@
       <input id="buscar" type="search" placeholder="Buscar por nombre o referencia (o pasa el lector)…" autocomplete="off">
       <button id="libre" class="sec">＋ Artículo libre</button>
     </div>
+    <div id="rapidos-venta" class="rapidos"></div>
     <div id="cats" class="chips"></div>
     <div id="rejilla" class="rejilla"></div>
   </section>
@@ -121,6 +122,10 @@
         <button class="prim">Enviarme el enlace para entrar</button>
         <p id="login-msg" class="nota"></p>
       </form>
+      <h2>Botones rápidos</h2>
+      <p class="nota">Salen arriba en «Vender». Al tocarlos se escribe el precio. Usa ▲ ▼ para moverlos.</p>
+      <div id="lista-rapidos" class="lista-rapidos"></div>
+      <button id="nuevo-rapido" class="sec">＋ Añadir botón</button>
       <h2>Copia de seguridad</h2>
       <p class="nota">Descarga todas las ventas y el stock guardados en este portátil.</p>
       <button id="exportar" class="sec">⬇️ Descargar copia</button>
@@ -136,9 +141,10 @@
 </form></dialog>
 
 <dialog id="dlg-libre"><form method="dialog" id="form-libre">
-  <h2>Artículo libre</h2>
+  <h2 id="libre-titulo">Artículo libre</h2>
   <label>Concepto <input name="nombre" required value="Artículo"></label>
-  <label>Precio (€) <input name="precio" type="number" step="0.01" min="0" required></label>
+  <label>Precio (€) <input name="precio" type="number" step="0.01" min="0" required class="precio-grande"></label>
+  <label>Cantidad <input name="cantidad" type="number" step="1" min="1" value="1"></label>
   <div class="fila"><button value="" formnovalidate class="sec">Cancelar</button><button value="ok" class="prim">Añadir</button></div>
 </form></dialog>
 

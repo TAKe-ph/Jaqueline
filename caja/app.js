@@ -519,7 +519,7 @@ function bloqueReserva(v) {
     const ps = l.resPrendas || (r ? prendasDe(r) : []);
     const pagado = l.resPagado ?? (/^Señal/.test(l.nombre) ? importe : precio), falta = r2(Math.max(0, precio - pagado));
     return `<table>
-      ${(ps.length > 1) ? `<tr><td colspan="2"><b>RESERVA</b></td></tr>${ps.map((p) => `<tr><td>${esc(p.producto)}</td><td class="d">${euros(p.precio)}</td></tr>`).join('')}
+      ${conDetalle(ps) ? `<tr><td colspan="2"><b>RESERVA</b></td></tr>${ps.map((p) => `<tr><td>${esc(p.producto)}${p.descuento ? `<div class="sub">Antes ${euros(p.precio)} −${fmt(p.descuento)} %</div>` : ''}</td><td class="d">${euros(finalP(p))}</td></tr>`).join('')}
       <tr><td><b>Total</b></td><td class="d"><b>${euros(precio)}</b></td></tr>`
     : `<tr><td colspan="2"><b>RESERVA${r?.producto ? ': ' + esc(r.producto) : ''}</b></td></tr>
       <tr><td>Precio</td><td class="d">${euros(precio)}</td></tr>`}
@@ -796,9 +796,9 @@ function pintarReservas() {
     <div class="r-cab"><b>${esc(r.nombre)}</b>${r.telefono ? ` · <a href="https://wa.me/${tel(r.telefono).replace(/^\+/, '').replace(/^(?=[67])/, '34')}" target="_blank">${esc(r.telefono)}</a>` : ''}
       <span class="nota">${new Date(r.fecha).toLocaleDateString('es-ES')}</span>${r.pendiente ? '<span class="pendiente">sin subir</span>' : ''}
       ${r.estado !== 'activa' ? `<span class="etiqueta">${r.estado === 'recogida' ? 'Recogida' : 'Cancelada'}</span>` : ''}</div>
-    ${prendasDe(r).length > 1 ? `<ul class="r-prod r-lista">${prendasDe(r).map((p) => `<li><span>${esc(p.producto)}</span><span>${euros(p.precio)}</span></li>`).join('')}</ul>` : `<div class="r-prod">${esc(r.producto)}</div>`}
+    ${conDetalle(prendasDe(r)) ? `<ul class="r-prod r-lista">${prendasDe(r).map((p) => `<li><span>${esc(p.producto)}${p.descuento ? ` <small class="nota">(−${fmt(p.descuento)} %)</small>` : ''}</span><span>${p.descuento ? `<s>${euros(p.precio)}</s> ` : ''}${euros(finalP(p))}</span></li>`).join('')}</ul>` : `<div class="r-prod">${esc(r.producto)}</div>`}
     ${r.descripcion ? `<div class="nota">${esc(r.descripcion)}</div>` : ''}
-    <div class="r-dinero"><span>${prendasDe(r).length > 1 ? 'Total' : 'Precio'} <b>${euros(r.precio)}</b></span><span>Ha dejado <b>${euros(r.entregado)}</b></span><span class="falta">Falta <b>${euros(pendienteDe(r))}</b></span></div>
+    <div class="r-dinero"><span>${conDetalle(prendasDe(r)) ? 'Total' : 'Precio'} <b>${euros(r.precio)}</b></span><span>Ha dejado <b>${euros(r.entregado)}</b></span><span class="falta">Falta <b>${euros(pendienteDe(r))}</b></span></div>
     <div class="r-botones">
       ${r.estado === 'activa' ? `<button class="prim" data-a="recoger" data-id="${r.id}">✔ Recoger y cobrar ${euros(pendienteDe(r))}</button>` : ''}
       <button class="sec" data-a="editar" data-id="${r.id}">Editar</button>
@@ -834,7 +834,7 @@ function editarReserva(r) {
   d.onclose = async () => {
     if (d.returnValue !== 'ok') return;
     const prendas = prendasForm();
-    const datos = { producto: prendas.map((p) => p.producto).join(' + '), precio: r2(prendas.reduce((a, p) => a + p.precio, 0)), prendas, entregado: r2(numero(f.entregado.value) || 0),
+    const datos = { producto: prendas.map((p) => p.producto).join(' + '), precio: r2(prendas.reduce((a, p) => a + finalP(p), 0)), prendas, entregado: r2(numero(f.entregado.value) || 0),
       nombre: f.nombre.value.trim(), telefono: f.telefono.value.trim(), descripcion: f.descripcion.value.trim() || null };
     const res = r ? Object.assign(r, datos) : { id: uuid(), fecha: new Date().toISOString(), estado: 'activa', ...datos };
     await guardarReserva(res);
@@ -846,22 +846,42 @@ function editarReserva(r) {
   d.returnValue = ''; d.showModal(); $('#res-prendas .rp-prod').focus();
 }
 function pendienteForm() {
-  const f = $('#form-reserva'), ps = prendasForm(), p = ps.reduce((a, x) => a + x.precio, 0), e = numero(f.entregado.value) || 0;
-  $('#res-pendiente').innerHTML = p ? `${ps.length > 1 ? `Total ${ps.length} prendas: <b>${euros(p)}</b> · ` : ''}Le falta por pagar: <b>${euros(Math.max(0, p - e))}</b>` : '';
+  const f = $('#form-reserva'), ps = prendasForm(), p = r2(ps.reduce((a, x) => a + finalP(x), 0)), e = numero(f.entregado.value) || 0;
+  $('#res-pendiente').innerHTML = p ? `${conDetalle(ps) ? `Total${ps.length > 1 ? ` ${ps.length} prendas` : ''}: <b>${euros(p)}</b> · ` : ''}Le falta por pagar: <b>${euros(Math.max(0, p - e))}</b>` : '';
 }
 $('#form-reserva').addEventListener('input', pendienteForm);
 // Varias prendas en una misma reserva: cada una en su fila con su precio.
 const prendasDe = (r) => (r.prendas?.length ? r.prendas : [{ producto: r.producto, precio: r.precio }]);
-const prendasForm = () => $$('#res-prendas .res-prenda').map((d) => ({ producto: $('.rp-prod', d).value.trim(), precio: r2(numero($('.rp-precio', d).value) || 0) }))
-  .filter((p) => p.producto || p.precio);
+const finalP = (p) => p.final ?? p.precio;
+const conDetalle = (ps) => ps.length > 1 || ps.some((p) => p.descuento);
+const dtosReserva = () => String(E.ticket.descuentosReserva || '5 10 20 30').split(/[\s;]+/).map(numero).filter((x) => x > 0 && x <= 100);
+const prendasForm = () => $$('#res-prendas .res-prenda').map((d) => {
+  const precio = r2(numero($('.rp-precio', d).value) || 0), descuento = d.dto || 0;
+  return { producto: $('.rp-prod', d).value.trim(), precio, ...(descuento ? { descuento } : {}), final: r2(precio * (1 - descuento / 100)) };
+}).filter((p) => p.producto || p.precio);
+function pintarDtoFila(d) {
+  const dto = d.dto || 0, lista = dtosReserva(), cont = $('.rp-dtos', d);
+  const precio = numero($('.rp-precio', d).value) || 0, fin = r2(precio * (1 - dto / 100));
+  cont.innerHTML = `<button type="button" data-d="0" class="${!dto ? 'si' : ''}">Sin dto.</button>`
+    + lista.map((x) => `<button type="button" data-d="${x}" class="${x === dto ? 'si' : ''}">−${fmt(x)} %</button>`).join('')
+    + `<label class="mult-libre">− <input class="dto-libre" inputmode="decimal" placeholder="otro" value="${dto && !lista.includes(dto) ? fmt(dto) : ''}"> %</label>`
+    + `<span class="rp-final">${dto && precio ? `<s>${euros(precio)}</s> → <b>${euros(fin)}</b>` : ''}</span>`;
+  $$('button', cont).forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => { d.dto = Number(b.dataset.d); pintarDtoFila(d); pendienteForm(); }; });
+  const libre = $('.dto-libre', cont);
+  libre.oninput = (e) => { e.stopPropagation(); d.dto = Math.min(100, Math.max(0, numero(libre.value) || 0));
+    $$('button', cont).forEach((b) => b.classList.toggle('si', Number(b.dataset.d) === d.dto));
+    const p = numero($('.rp-precio', d).value) || 0; $('.rp-final', cont).innerHTML = d.dto && p ? `<s>${euros(p)}</s> → <b>${euros(r2(p * (1 - d.dto / 100)))}</b>` : ''; pendienteForm(); };
+}
 function filaPrenda(p = {}) {
   const d = document.createElement('div'); d.className = 'res-prenda';
   d.innerHTML = `<input class="rp-prod" list="lista-productos" required autocomplete="off" placeholder="p. ej. Vestido largo 2701E, talla 40">
     <input class="rp-precio precio-grande" inputmode="decimal" autocomplete="off" required placeholder="0,00">
-    <button type="button" class="rp-quitar" title="Quitar esta prenda">✕</button>`;
-  $('.rp-prod', d).value = p.producto || ''; $('.rp-precio', d).value = p.precio ? fmt(p.precio) : '';
+    <button type="button" class="rp-quitar" title="Quitar esta prenda">✕</button>
+    <div class="chips rp-dtos"></div>`;
+  $('.rp-prod', d).value = p.producto || ''; $('.rp-precio', d).value = p.precio ? fmt(p.precio) : ''; d.dto = p.descuento || 0;
+  $('.rp-precio', d).addEventListener('input', () => pintarDtoFila(d)); pintarDtoFila(d);
   $('.rp-quitar', d).onclick = () => {
-    if ($$('#res-prendas .res-prenda').length > 1) d.remove(); else { $('.rp-prod', d).value = ''; $('.rp-precio', d).value = ''; }
+    if ($$('#res-prendas .res-prenda').length > 1) d.remove(); else { $('.rp-prod', d).value = ''; $('.rp-precio', d).value = ''; d.dto = 0; pintarDtoFila(d); }
     $('#form-reserva').objetivo = $('#res-prendas .rp-precio'); pendienteForm();
   };
   $('#res-prendas').append(d); return d;

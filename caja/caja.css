@@ -296,3 +296,8 @@ button.empezar { flex: 1; height: 52px; font-size: 17px; font-weight: 600; }
 .res-mas { width: 100%; margin-bottom: 10px; }
 .r-lista { margin: 0; padding-left: 18px; }
 .r-lista li { display: flex; justify-content: space-between; gap: 12px; }
+
+.res-prenda .rp-dtos { grid-column: 1 / -1; align-items: center; margin-bottom: 6px; }
+.res-prenda .rp-dtos button { padding: 6px 12px; }
+.rp-final { margin-left: 6px; font-size: 15px; }
+.rp-final s { color: #999; }

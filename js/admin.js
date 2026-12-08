@@ -1,7 +1,7 @@
-import { EMAIL_CONTACTO } from './config.js?v=5';
-import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, subirFoto } from './db.js?v=5';
-import { muestra } from './colores.js?v=5';
-import { esc, euros, provisional } from './comun.js?v=5';
+import { EMAIL_CONTACTO } from './config.js?v=6';
+import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto } from './db.js?v=6';
+import { muestra } from './colores.js?v=6';
+import { esc, euros, provisional } from './comun.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
@@ -58,16 +58,18 @@ async function cargar() {
     return;
   }
   const n = (e) => prendas.filter((p) => p.estado === e).length;
-  $('resumen').textContent = `${prendas.length} prendas · ${n('disponible')} disponibles · ${n('reservado')} reservadas · ${n('vendido')} vendidas`;
+  const ocultas = prendas.filter((p) => p.visible === false).length;
+  $('resumen').textContent = `${prendas.length} prendas · ${prendas.length - ocultas} se muestran · ${ocultas} ocultas · ${n('vendido')} vendidas`;
   $('cats').innerHTML = [...new Set(['Vestidos', 'Fiesta', 'Jeans', 'Complementos', ...prendas.map((p) => p.categoria).filter(Boolean)])]
     .map((c) => `<option value="${esc(c)}">`).join('');
   $('lista').innerHTML = prendas.length ? prendas.map((p) => `
-    <div class="item ${p.estado}" data-id="${p.id}">
+    <div class="item ${p.estado} ${p.visible === false ? 'escondida' : ''}" data-id="${p.id}">
       <img src="${esc(p.fotos?.length ? urlFoto(p.fotos[0]) : provisional())}" alt="" loading="lazy">
       <div>
         <div class="n">${esc(p.nombre)}${p.novedad ? ' · <small>Novedad</small>' : ''}</div>
         <div class="p">${p.precio != null ? euros(p.precio) : 'Sin precio de venta'} · ${esc(p.categoria || '')} · ${esc((p.colores || []).map((c) => c.nombre).join(', '))}</div>
         ${p.referencia ? (() => { const c = costes[p.referencia]?.precio_compra; return `<div class="ref">Ref. ${esc(p.referencia)} · compra ${c != null ? euros(c) : '—'}${c != null && p.precio != null ? ` · margen ${euros(p.precio - c)}` : ''}</div>`; })() : ''}
+        <button class="ojo ${p.visible === false ? '' : 'si'}" data-visible>${p.visible === false ? '🚫 No se muestra' : '👁 Se muestra en la web'}</button>
         <div class="botones">
           ${Object.entries(ESTADOS).map(([k, t]) => `<button data-estado="${k}" class="${p.estado === k ? 'si' : ''}">${t}</button>`).join('')}
           <button data-editar>Editar</button>
@@ -79,7 +81,11 @@ $('lista').addEventListener('click', async (e) => {
   const item = e.target.closest('.item'); if (!item) return;
   const p = prendas.find((x) => String(x.id) === item.dataset.id);
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.estado) { await cambiarEstado(p.id, b.dataset.estado); cargar(); }
+  try {
+    if (b.dataset.estado) { await cambiarEstado(p.id, b.dataset.estado); cargar(); }
+    else if ('visible' in b.dataset) { await cambiarVisible(p.id, p.visible === false); cargar(); }
+  } catch (err) { console.error(err); alert('No se ha podido guardar: ' + (err.message || err)); return; }
+  if (b.dataset.estado || 'visible' in b.dataset) return;
   else if ('editar' in b.dataset) abrir(p);
 });
 

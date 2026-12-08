@@ -26,13 +26,14 @@ create table if not exists public.prendas (
   colores     jsonb not null default '[]',      -- [{ "nombre": "Aceite", "fotos": ["img/…"] }]
   estado      text not null default 'disponible' check (estado in ('disponible', 'reservado', 'vendido')),
   novedad     boolean not null default false,
+  visible     boolean not null default true,    -- false = oculta en la web pública
   orden       integer not null default 0,
   created_at  timestamptz not null default now()
 );
 alter table public.prendas enable row level security;
 
-create policy "prendas: todo el mundo las ve" on public.prendas
-  for select to anon, authenticated using (true);
+create policy "prendas: todo el mundo ve las visibles" on public.prendas
+  for select to anon, authenticated using (visible or (select public.es_admin()));
 create policy "prendas: la tienda las crea" on public.prendas
   for insert to authenticated with check ((select public.es_admin()));
 create policy "prendas: la tienda las cambia" on public.prendas

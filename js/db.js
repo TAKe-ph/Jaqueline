@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=5';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=6';
 
 export const configurado = !SUPABASE_URL.startsWith('PON_') && !SUPABASE_KEY.startsWith('PON_');
 // Supabase solo se descarga si está configurado.
@@ -9,7 +9,7 @@ const BUCKET = 'fotos';
 
 // ---------- Catálogo (lo que ve todo el mundo) ----------
 export async function listarPrendas() {
-  if (!configurado) return (await fetch('data/catalogo.json?v=5')).json();
+  if (!configurado) return (await fetch('data/catalogo.json?v=6')).json();
   const { data, error } = await sb.from('prendas').select('*')
     .order('orden', { ascending: true }).order('created_at', { ascending: false });
   if (error) throw error;
@@ -63,6 +63,10 @@ export async function borrarPrenda(v) {
 }
 export async function cambiarEstado(id, estado) {
   const { error } = await sb.from('prendas').update({ estado }).eq('id', id);
+  if (error) throw error;
+}
+export async function cambiarVisible(id, visible) {
+  const { error } = await sb.from('prendas').update({ visible }).eq('id', id);
   if (error) throw error;
 }
 

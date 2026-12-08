@@ -1,7 +1,7 @@
-import * as C from './config.js?v=5';
-import { listarPrendas, urlFoto } from './db.js?v=5';
-import { esc, euros, provisional, ICONOS } from './comun.js?v=5';
-import { muestra } from './colores.js?v=5';
+import * as C from './config.js?v=6';
+import { listarPrendas, urlFoto } from './db.js?v=6';
+import { esc, euros, provisional, ICONOS } from './comun.js?v=6';
+import { muestra } from './colores.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 let prendas = [];

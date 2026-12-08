@@ -130,6 +130,7 @@ dialog::backdrop { background: rgba(28, 27, 27, .55); }
 /* Ticket (vista previa e impresión) */
 .ticket { width: var(--papel); overflow-wrap: anywhere; word-break: break-word; background: #fff; color: #000; font: 600 var(--letra)/1.3 Arial, 'Segoe UI', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 4mm 3mm; }
 .ticket .c { text-align: center; }
+.ticket.negrita, .ticket.negrita * { font-weight: 900 !important; color: #000; }
 .ticket img { display: block; margin: 0 auto 2mm; max-width: 100%; }
 .ticket .tit { font: bold calc(var(--letra) * 1.6) var(--serif); text-align: center; }
 .ticket .pre { white-space: pre-wrap; text-align: center; }

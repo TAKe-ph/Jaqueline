@@ -55,7 +55,7 @@ const TICKET_INICIAL = {
   cabecera: ['Women collection', DIRECCION, 'NIF: ', WHATSAPP ? 'Tel. ' + WHATSAPP.replace(/^34/, '') : '', INSTAGRAM ? 'Instagram @' + INSTAGRAM : ''].filter((x) => x !== '').join('\n'),
   pie: '¡Gracias por tu compra!\nCambios en 15 días con este ticket.\nNo se devuelve dinero.',
   papel: 58, anchoImpresion: 44, margenIzq: 3, letra: 11, prefijo: 'T', copias: 1,
-  version: 3, desgloseIva: true, verReferencia: true, agotarWeb: true,
+  version: 4, negrita: true, desgloseIva: true, verReferencia: true, agotarWeb: true,
 };
 
 // ---------- Supabase ----------
@@ -353,7 +353,7 @@ function htmlTicket(v, t = E.ticket) {
     <td class="d">${euros(l.importe ?? importeLinea(l))}</td></tr>`).join('');
   const base = r2(v.total / (1 + IVA / 100)), iva = r2(v.total - base);
   const metodo = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', bizum: 'Bizum' }[v.metodo_pago] || v.metodo_pago;
-  return `<div class="ticket">${cabeceraTicket(t)}<hr>
+  return `<div class="ticket${E.ticket.negrita ? ' negrita' : ''}">${cabeceraTicket(t)}<hr>
     <div>Ticket nº ${esc(v.numero)}</div><div>Fecha: ${fechaLarga(v.fecha)}</div>
     ${v.anulada ? '<div class="c grande">*** ANULADA ***</div>' : ''}${v.prueba ? '<div class="c grande">*** PRUEBA ***</div>' : ''}<hr>
     <table>${filas}</table><hr>
@@ -487,7 +487,7 @@ function verVenta(v) {
 $('#cierre').onclick = () => {
   const vs = ventasDelDia(), r = resumen(vs), t = E.ticket;
   const anuladas = vs.filter((v) => v.anulada);
-  imprimir([`<div class="ticket">${cabeceraTicket(t)}<hr>
+  imprimir([`<div class="ticket${E.ticket.negrita ? ' negrita' : ''}">${cabeceraTicket(t)}<hr>
     <div class="c grande">CIERRE DE CAJA</div><div class="c">${new Date($('#dia').value + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div><hr>
     <table><tr><td>Tickets</td><td class="d">${r.tickets}</td></tr><tr><td>Prendas vendidas</td><td class="d">${r.prendas}</td></tr>
     <tr><td>Efectivo</td><td class="d">${euros(r.efectivo)}</td></tr><tr><td>Tarjeta</td><td class="d">${euros(r.tarjeta)}</td></tr>
@@ -578,7 +578,8 @@ $('#exportar').onclick = () => {
   ]);
   E.ticket = { ...TICKET_INICIAL, ...(E.ticket || {}) };
   // Ajustes de la térmica de 58 mm tras la primera prueba (se cortaba por la izquierda y salía claro).
-  if ((E.ticket.version || 0) < 3) { Object.assign(E.ticket, { anchoImpresion: 44, margenIzq: 3, letra: 11, version: 3 }); guardar('ticket', E.ticket); }
+  if ((E.ticket.version || 0) < 3) Object.assign(E.ticket, { anchoImpresion: 44, margenIzq: 3, letra: 11 });
+  if ((E.ticket.version || 0) < 4) { Object.assign(E.ticket, { negrita: true, version: 4 }); guardar('ticket', E.ticket); }
   if (!E.dispositivo) { E.dispositivo = 'caja-' + uuid().slice(0, 6); guardar('dispositivo', E.dispositivo); }
   // Sin internet y sin datos todavía: enseña el catálogo de ejemplo de la web para poder probar.
   if (!E.prendas.length) {

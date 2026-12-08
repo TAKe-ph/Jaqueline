@@ -1,6 +1,6 @@
 // Guarda la caja en el portátil para que abra sin internet.
-const VERSION = 'caja-v3';
-const BASE = ['./', 'index.html', 'caja.css?v=3', 'app.js?v=3', 'vendor/supabase.js', 'manifest.webmanifest', 'icono.svg',
+const VERSION = 'caja-v4';
+const BASE = ['./', 'index.html', 'caja.css?v=4', 'app.js?v=4', 'vendor/supabase.js', 'manifest.webmanifest', 'icono.svg',
   '../js/config.js?v=10', '../data/catalogo.json?v=10'];
 
 self.addEventListener('install', (e) => {

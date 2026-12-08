@@ -13,5 +13,5 @@ export const DIRECCION = 'Carrer del Cardenal Tedeschini, 15, Barcelona';
 
 // Datos del proyecto de Supabase (mira el README). Mientras ponga PON_…,
 // la web enseña prendas de ejemplo para ver cómo queda.
-export const SUPABASE_URL = 'PON_AQUI_LA_URL';
+export const SUPABASE_URL = 'https://tkbpvoprjdvabbrpxyyt.supabase.co';
 export const SUPABASE_KEY = 'PON_AQUI_LA_CLAVE_PUBLISHABLE';

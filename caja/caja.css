@@ -71,7 +71,9 @@ label.check input { width: 20px; height: 20px; margin: 0; }
 .linea .imp { font-weight: 600; text-align: right; }
 .linea .cant { display: flex; align-items: center; gap: 8px; }
 .linea .cant button { width: 34px; height: 34px; border: 1px solid #D6CCC8; background: #fff; font-size: 18px; }
-.linea .dto { color: var(--malva); font-size: 12px; }
+.linea .dto { color: var(--malva); font-size: 12px; display: block; }
+.linea .dto s, .linea .antes { color: var(--gris); }
+.linea .antes { display: block; font-weight: 400; font-size: 12px; text-decoration: line-through; }
 .pie-carrito { border-top: 2px solid var(--negro); padding-top: 10px; }
 .desc { display: flex; align-items: center; gap: 8px; }
 .desc input { width: 80px; margin: 0; padding: 6px 8px; }

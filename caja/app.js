@@ -242,8 +242,8 @@ function totales(lineas, descTotal) {
 function pintarCarrito() {
   $('#lineas').innerHTML = E.carrito.map((l, i) => `<div class="linea">
     <div class="n" data-i="${i}">${esc(l.nombre)}<small>${esc([l.variante, l.referencia, euros(l.precio)].filter(Boolean).join(' · '))}</small>
-      ${l.descuento ? `<span class="dto">−${l.descuento}%</span>` : ''}</div>
-    <div class="imp">${euros(importeLinea(l))}</div>
+      ${l.descuento ? `<span class="dto">Antes <s>${euros(l.precio * l.cantidad)}</s> · −${String(l.descuento).replace('.', ',')} % · Ahora ${euros(importeLinea(l))}</span>` : ''}</div>
+    <div class="imp">${l.descuento ? `<s class="antes">${euros(l.precio * l.cantidad)}</s>` : ''}${euros(importeLinea(l))}</div>
     <div class="cant"><button data-i="${i}" data-d="-1">−</button><b>${l.cantidad}</b><button data-i="${i}" data-d="1">＋</button></div>
   </div>`).join('');
   $$('#lineas .cant button').forEach((b) => (b.onclick = () => {
@@ -449,7 +449,7 @@ function htmlTicket(v, t = E.ticket) {
   const filas = v.lineas.map((l) => `<tr><td>${l.cantidad} x ${esc(l.nombre)}${l.variante ? ` <span class="sub">(${esc(l.variante)})</span>` : ''}
       ${t.verReferencia && l.referencia ? `<div class="sub">Ref. ${esc(l.referencia)}</div>` : ''}
       ${l.cantidad > 1 ? `<div class="sub">  ${euros(l.precio)} c/u</div>` : ''}
-      ${l.descuento ? `<div class="sub">  Descuento ${l.descuento}%</div>` : ''}</td>
+      ${l.descuento ? `<div class="sub">Antes ${euros(l.precio * l.cantidad)}</div><div class="sub">Descuento −${String(l.descuento).replace('.', ',')} % (−${euros(l.precio * l.cantidad - (l.importe ?? importeLinea(l)))})</div><div class="sub">Ahora ${euros(l.importe ?? importeLinea(l))}</div>` : ''}</td>
     <td class="d">${euros(l.importe ?? importeLinea(l))}</td></tr>`).join('');
   const base = r2(v.total / (1 + IVA / 100)), iva = r2(v.total - base);
   const metodo = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', bizum: 'Bizum' }[v.metodo_pago] || v.metodo_pago;

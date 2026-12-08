@@ -21,7 +21,9 @@ create table if not exists public.prendas (
   categoria   text,
   tallas      text[] not null default '{}',
   descripcion text,
-  fotos       text[] not null default '{}',     -- rutas dentro del bucket "fotos"
+  referencia  text,                              -- referencia del proveedor (p. ej. 2701E)
+  fotos       text[] not null default '{}',     -- img/… (catálogo) o rutas del bucket "fotos"
+  colores     jsonb not null default '[]',      -- [{ "nombre": "Aceite", "fotos": ["img/…"] }]
   estado      text not null default 'disponible' check (estado in ('disponible', 'reservado', 'vendido')),
   novedad     boolean not null default false,
   orden       integer not null default 0,
@@ -37,6 +39,19 @@ create policy "prendas: la tienda las cambia" on public.prendas
   for update to authenticated using ((select public.es_admin())) with check ((select public.es_admin()));
 create policy "prendas: la tienda las borra" on public.prendas
   for delete to authenticated using ((select public.es_admin()));
+
+-- Costes: referencia, precio de compra y datos del proveedor. SOLO la tienda los ve.
+create table if not exists public.costes (
+  referencia            text primary key,
+  precio_compra         numeric(10,2) check (precio_compra >= 0),
+  descripcion_proveedor text,
+  tallaje               text
+);
+alter table public.costes enable row level security;
+create policy "costes: solo la tienda" on public.costes
+  for all to authenticated using ((select public.es_admin())) with check ((select public.es_admin()));
+
+grant execute on function public.es_admin() to anon, authenticated;
 
 -- Fotos: bucket público para leer, solo la tienda sube y borra.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

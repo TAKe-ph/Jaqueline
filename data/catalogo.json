@@ -1,0 +1,2241 @@
+[
+ {
+  "orden": 0,
+  "referencia": "2701E",
+  "nombre": "Vestido largo de muselina estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Aceite",
+    "fotos": [
+     "img/catalogo/2701E-aceite.jpg"
+    ]
+   },
+   {
+    "nombre": "Caldera",
+    "fotos": [
+     "img/catalogo/2701E-caldera.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2701E-aceite.jpg",
+   "img/catalogo/2701E-caldera.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 124.9,
+  "descripcion": null
+ },
+ {
+  "orden": 1,
+  "referencia": "2701",
+  "nombre": "Vestido largo con mangas capa",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Noche",
+    "fotos": [
+     "img/catalogo/2701-noche.jpg"
+    ]
+   },
+   {
+    "nombre": "Fresa",
+    "fotos": [
+     "img/catalogo/2701-fresa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2701-noche.jpg",
+   "img/catalogo/2701-fresa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 119.9,
+  "descripcion": null
+ },
+ {
+  "orden": 2,
+  "referencia": "2703",
+  "nombre": "Vestido de tul drapeado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "36",
+   "38",
+   "40",
+   "42",
+   "44",
+   "46"
+  ],
+  "colores": [
+   {
+    "nombre": "Naranja",
+    "fotos": [
+     "img/catalogo/2703-naranja.jpg"
+    ]
+   },
+   {
+    "nombre": "Rosa",
+    "fotos": [
+     "img/catalogo/2703-rosa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2703-naranja.jpg",
+   "img/catalogo/2703-rosa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 3,
+  "referencia": "2704",
+  "nombre": "Vestido de tul y gasa",
+  "categoria": "Vestidos",
+  "tallas": [
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50"
+  ],
+  "colores": [
+   {
+    "nombre": "Rosa",
+    "fotos": [
+     "img/catalogo/2704-rosa.jpg"
+    ]
+   },
+   {
+    "nombre": "Marino",
+    "fotos": [
+     "img/catalogo/2704-marino.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2704-rosa.jpg",
+   "img/catalogo/2704-marino.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 99.9,
+  "descripcion": null
+ },
+ {
+  "orden": 4,
+  "referencia": "2705E",
+  "nombre": "Vestido midi de gasa estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50"
+  ],
+  "colores": [
+   {
+    "nombre": "Chocolate",
+    "fotos": [
+     "img/catalogo/2705E-choco.jpg"
+    ]
+   },
+   {
+    "nombre": "Beige",
+    "fotos": [
+     "img/catalogo/2705E-beige.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2705E-choco.jpg",
+   "img/catalogo/2705E-beige.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 109.9,
+  "descripcion": null
+ },
+ {
+  "orden": 5,
+  "referencia": "2705",
+  "nombre": "Vestido midi de gasa",
+  "categoria": "Vestidos",
+  "tallas": [
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50"
+  ],
+  "colores": [
+   {
+    "nombre": "Rojo",
+    "fotos": [
+     "img/catalogo/2705-rojo.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2705-rojo.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 6,
+  "referencia": "2706",
+  "nombre": "Vestido drapeado bicolor",
+  "categoria": "Vestidos",
+  "tallas": [
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50"
+  ],
+  "colores": [
+   {
+    "nombre": "Negro / Blanco",
+    "fotos": [
+     "img/catalogo/2706-n-b.jpg"
+    ]
+   },
+   {
+    "nombre": "Granate / Rosa",
+    "fotos": [
+     "img/catalogo/2706-grana-rosa.jpg"
+    ]
+   },
+   {
+    "nombre": "Blanco / Negro",
+    "fotos": [
+     "img/catalogo/2706-b-n.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2706-n-b.jpg",
+   "img/catalogo/2706-grana-rosa.jpg",
+   "img/catalogo/2706-b-n.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 109.9,
+  "descripcion": null
+ },
+ {
+  "orden": 7,
+  "referencia": "2706L",
+  "nombre": "Vestido drapeado liso",
+  "categoria": "Vestidos",
+  "tallas": [
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50"
+  ],
+  "colores": [
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2706L-granate.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2706L-granate.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 109.9,
+  "descripcion": null
+ },
+ {
+  "orden": 8,
+  "referencia": "2707E",
+  "nombre": "Vestido de gasa con cuello estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Mostaza",
+    "fotos": [
+     "img/catalogo/2707E-mostaza.jpg"
+    ]
+   },
+   {
+    "nombre": "Verde",
+    "fotos": [
+     "img/catalogo/2707E-verde.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2707E-mostaza.jpg",
+   "img/catalogo/2707E-verde.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 109.9,
+  "descripcion": null
+ },
+ {
+  "orden": 9,
+  "referencia": "2707",
+  "nombre": "Vestido de gasa con cuello",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Botella",
+    "fotos": [
+     "img/catalogo/2707-botella.jpg"
+    ]
+   },
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2707-grana.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2707-botella.jpg",
+   "img/catalogo/2707-grana.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 10,
+  "referencia": "2709E",
+  "nombre": "Vestido pañuelo de punto estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44"
+  ],
+  "colores": [
+   {
+    "nombre": "Azul",
+    "fotos": [
+     "img/catalogo/2709E-azul.jpg"
+    ]
+   },
+   {
+    "nombre": "Rosa",
+    "fotos": [
+     "img/catalogo/2709E-rosa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2709E-azul.jpg",
+   "img/catalogo/2709E-rosa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 89.9,
+  "descripcion": null
+ },
+ {
+  "orden": 11,
+  "referencia": "2709",
+  "nombre": "Vestido pañuelo de punto",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44"
+  ],
+  "colores": [
+   {
+    "nombre": "Botella",
+    "fotos": [
+     "img/catalogo/2709-botella.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2709-botella.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 84.9,
+  "descripcion": null
+ },
+ {
+  "orden": 12,
+  "referencia": "2711V",
+  "nombre": "Vestido liso",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Rosa",
+    "fotos": [
+     "img/catalogo/2711V-rosa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2711V-rosa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 13,
+  "referencia": "2711",
+  "nombre": "Vestido liso con casaca",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Marino",
+    "fotos": [
+     "img/catalogo/2711-marino.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2711-marino.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 119.9,
+  "descripcion": null
+ },
+ {
+  "orden": 14,
+  "referencia": "2712",
+  "nombre": "Vestido de tafetán con volante",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44"
+  ],
+  "colores": [
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2712-grana.jpg"
+    ]
+   },
+   {
+    "nombre": "Petróleo",
+    "fotos": [
+     "img/catalogo/2712-petroleo.jpg"
+    ]
+   },
+   {
+    "nombre": "Aceite",
+    "fotos": [
+     "img/catalogo/2712-aceite.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2712-grana.jpg",
+   "img/catalogo/2712-petroleo.jpg",
+   "img/catalogo/2712-aceite.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 15,
+  "referencia": "2714",
+  "nombre": "Vestido de espalda al aire",
+  "categoria": "Vestidos",
+  "tallas": [
+   "S",
+   "M",
+   "L"
+  ],
+  "colores": [
+   {
+    "nombre": "Tinta / Ocre",
+    "fotos": [
+     "img/catalogo/2714-tinta-ocre.jpg"
+    ]
+   },
+   {
+    "nombre": "Topos negro",
+    "fotos": [
+     "img/catalogo/2714-topo-negro.jpg"
+    ]
+   },
+   {
+    "nombre": "Chocolate / Azul",
+    "fotos": [
+     "img/catalogo/2714-choco-azul.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2714-tinta-ocre.jpg",
+   "img/catalogo/2714-topo-negro.jpg",
+   "img/catalogo/2714-choco-azul.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 16,
+  "referencia": "2716",
+  "nombre": "Vestido corte sirena",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2716-grana.jpg"
+    ]
+   },
+   {
+    "nombre": "Botella",
+    "fotos": [
+     "img/catalogo/2716-botella.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2716-grana.jpg",
+   "img/catalogo/2716-botella.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 124.9,
+  "descripcion": null
+ },
+ {
+  "orden": 17,
+  "referencia": "2717",
+  "nombre": "Vestido de gasa con godets",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Azul",
+    "fotos": [
+     "img/catalogo/2717-azul.jpg"
+    ]
+   },
+   {
+    "nombre": "Aceite",
+    "fotos": [
+     "img/catalogo/2717-aceite.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2717-azul.jpg",
+   "img/catalogo/2717-aceite.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 109.9,
+  "descripcion": null
+ },
+ {
+  "orden": 18,
+  "referencia": "2718",
+  "nombre": "Vestido de madrina",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2718-grana.jpg"
+    ]
+   },
+   {
+    "nombre": "Verde",
+    "fotos": [
+     "img/catalogo/2718-verde.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2718-grana.jpg",
+   "img/catalogo/2718-verde.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 114.9,
+  "descripcion": null
+ },
+ {
+  "orden": 19,
+  "referencia": "2719E",
+  "nombre": "Vestido de muselina con mangas estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Morado",
+    "fotos": [
+     "img/catalogo/2719E-morado.jpg"
+    ]
+   },
+   {
+    "nombre": "Azul",
+    "fotos": [
+     "img/catalogo/2719E-azul.jpg"
+    ]
+   },
+   {
+    "nombre": "Agua",
+    "fotos": [
+     "img/catalogo/2719E-agua.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2719E-morado.jpg",
+   "img/catalogo/2719E-azul.jpg",
+   "img/catalogo/2719E-agua.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 114.9,
+  "descripcion": null
+ },
+ {
+  "orden": 20,
+  "referencia": "2719",
+  "nombre": "Vestido de gasa con mangas",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Turquesa",
+    "fotos": [
+     "img/catalogo/2719-turquesa.jpg"
+    ]
+   },
+   {
+    "nombre": "Fresa",
+    "fotos": [
+     "img/catalogo/2719-fresa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2719-turquesa.jpg",
+   "img/catalogo/2719-fresa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 21,
+  "referencia": "2720E",
+  "nombre": "Vestido corto drapeado estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Azul",
+    "fotos": [
+     "img/catalogo/2720E-azul.jpg"
+    ]
+   },
+   {
+    "nombre": "Naranja",
+    "fotos": [
+     "img/catalogo/2720E-naranja.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2720E-azul.jpg",
+   "img/catalogo/2720E-naranja.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 22,
+  "referencia": "2720",
+  "nombre": "Vestido corto drapeado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Fresa",
+    "fotos": [
+     "img/catalogo/2720-fresa.jpg"
+    ]
+   },
+   {
+    "nombre": "Turquesa",
+    "fotos": [
+     "img/catalogo/2720-turquesa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2720-fresa.jpg",
+   "img/catalogo/2720-turquesa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 89.9,
+  "descripcion": null
+ },
+ {
+  "orden": 23,
+  "referencia": "2721",
+  "nombre": "Vestido corto de tafetán",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Naranja",
+    "fotos": [
+     "img/catalogo/2721-naranja.jpg"
+    ]
+   },
+   {
+    "nombre": "Amarillo",
+    "fotos": [
+     "img/catalogo/2721-amarillo.jpg"
+    ]
+   },
+   {
+    "nombre": "Petróleo",
+    "fotos": [
+     "img/catalogo/2721-petroleo.jpg"
+    ]
+   },
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2721-grana.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2721-naranja.jpg",
+   "img/catalogo/2721-amarillo.jpg",
+   "img/catalogo/2721-petroleo.jpg",
+   "img/catalogo/2721-grana.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 24,
+  "referencia": "2722",
+  "nombre": "Vestido midi con sobrefalda",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Verde",
+    "fotos": [
+     "img/catalogo/2722-verde.jpg"
+    ]
+   },
+   {
+    "nombre": "Rosa",
+    "fotos": [
+     "img/catalogo/2722-rosa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2722-verde.jpg",
+   "img/catalogo/2722-rosa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 25,
+  "referencia": "2723",
+  "nombre": "Vestido asimétrico",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Vainilla",
+    "fotos": [
+     "img/catalogo/2723-vainilla.jpg"
+    ]
+   },
+   {
+    "nombre": "Botella",
+    "fotos": [
+     "img/catalogo/2723-botella.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2723-vainilla.jpg",
+   "img/catalogo/2723-botella.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 26,
+  "referencia": "2724E",
+  "nombre": "Vestido camisero de organza estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Topos marrón",
+    "fotos": [
+     "img/catalogo/2724E-topo-marron.jpg"
+    ]
+   },
+   {
+    "nombre": "Azul",
+    "fotos": [
+     "img/catalogo/2724E-azul.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2724E-topo-marron.jpg",
+   "img/catalogo/2724E-azul.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 109.9,
+  "descripcion": null
+ },
+ {
+  "orden": 27,
+  "referencia": "2727",
+  "nombre": "Vestido midi con nudo",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Verde",
+    "fotos": [
+     "img/catalogo/2727-verde.jpg"
+    ]
+   },
+   {
+    "nombre": "Azul",
+    "fotos": [
+     "img/catalogo/2727-azul.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2727-verde.jpg",
+   "img/catalogo/2727-azul.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 28,
+  "referencia": "2728E",
+  "nombre": "Vestido pañuelo de gasa estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "S",
+   "M",
+   "L"
+  ],
+  "colores": [
+   {
+    "nombre": "Petróleo / Rosa",
+    "fotos": [
+     "img/catalogo/2728E-petroleo-rosa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2728E-petroleo-rosa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 29,
+  "referencia": "2728",
+  "nombre": "Vestido pañuelo de gasa",
+  "categoria": "Vestidos",
+  "tallas": [
+   "S",
+   "M",
+   "L"
+  ],
+  "colores": [
+   {
+    "nombre": "Azul",
+    "fotos": [
+     "img/catalogo/2728-azul.jpg"
+    ]
+   },
+   {
+    "nombre": "Rosa",
+    "fotos": [
+     "img/catalogo/2728-rosa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2728-azul.jpg",
+   "img/catalogo/2728-rosa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 89.9,
+  "descripcion": null
+ },
+ {
+  "orden": 30,
+  "referencia": "2738",
+  "nombre": "Vestido liso con estola",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Turquesa",
+    "fotos": [
+     "img/catalogo/2738-turquesa.jpg"
+    ]
+   },
+   {
+    "nombre": "Negro",
+    "fotos": [
+     "img/catalogo/2738-negro.jpg"
+    ]
+   },
+   {
+    "nombre": "Rosa",
+    "fotos": [
+     "img/catalogo/2738-rosa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2738-turquesa.jpg",
+   "img/catalogo/2738-negro.jpg",
+   "img/catalogo/2738-rosa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 109.9,
+  "descripcion": null
+ },
+ {
+  "orden": 31,
+  "referencia": "2745E",
+  "nombre": "Vestido de punto rizo estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "36",
+   "38",
+   "40",
+   "42",
+   "44",
+   "46"
+  ],
+  "colores": [
+   {
+    "nombre": "Verde",
+    "fotos": [
+     "img/catalogo/2745E-verde.jpg"
+    ]
+   },
+   {
+    "nombre": "Mostaza",
+    "fotos": [
+     "img/catalogo/2745E-mostaza.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2745E-verde.jpg",
+   "img/catalogo/2745E-mostaza.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 89.9,
+  "descripcion": null
+ },
+ {
+  "orden": 32,
+  "referencia": "2745",
+  "nombre": "Vestido de punto rizo",
+  "categoria": "Vestidos",
+  "tallas": [
+   "36",
+   "38",
+   "40",
+   "42",
+   "44",
+   "46"
+  ],
+  "colores": [
+   {
+    "nombre": "Verde",
+    "fotos": [
+     "img/catalogo/2745-verde.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2745-verde.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 89.9,
+  "descripcion": null
+ },
+ {
+  "orden": 33,
+  "referencia": "2747E",
+  "nombre": "Vestido de muselina de manga corta estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Verde",
+    "fotos": [
+     "img/catalogo/2747E-verde.jpg"
+    ]
+   },
+   {
+    "nombre": "Azul",
+    "fotos": [
+     "img/catalogo/2747E-azul.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2747E-verde.jpg",
+   "img/catalogo/2747E-azul.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 114.9,
+  "descripcion": null
+ },
+ {
+  "orden": 34,
+  "referencia": "2747",
+  "nombre": "Vestido de manga corta",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Fresa",
+    "fotos": [
+     "img/catalogo/2747-fresa.jpg"
+    ]
+   },
+   {
+    "nombre": "Turquesa",
+    "fotos": [
+     "img/catalogo/2747-turquesa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2747-fresa.jpg",
+   "img/catalogo/2747-turquesa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 35,
+  "referencia": "2752E",
+  "nombre": "Vestido de gasa con mangas estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Agua",
+    "fotos": [
+     "img/catalogo/2752E-agua.jpg"
+    ]
+   },
+   {
+    "nombre": "Topos crema",
+    "fotos": [
+     "img/catalogo/2752E-topo-crema.jpg"
+    ]
+   },
+   {
+    "nombre": "Topos negro",
+    "fotos": [
+     "img/catalogo/2752E-topo-negro.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2752E-agua.jpg",
+   "img/catalogo/2752E-topo-crema.jpg",
+   "img/catalogo/2752E-topo-negro.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 36,
+  "referencia": "2752",
+  "nombre": "Vestido de gasa con mangas",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Fresa",
+    "fotos": [
+     "img/catalogo/2752-fresa.jpg"
+    ]
+   },
+   {
+    "nombre": "Verde",
+    "fotos": [
+     "img/catalogo/2752-verde.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2752-fresa.jpg",
+   "img/catalogo/2752-verde.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 99.9,
+  "descripcion": null
+ },
+ {
+  "orden": 37,
+  "referencia": "2753",
+  "nombre": "Vestido recto con chal",
+  "categoria": "Vestidos",
+  "tallas": [
+   "40",
+   "42",
+   "44",
+   "46"
+  ],
+  "colores": [
+   {
+    "nombre": "Tierra",
+    "fotos": [
+     "img/catalogo/2753-tierra.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2753-tierra.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 99.9,
+  "descripcion": null
+ },
+ {
+  "orden": 38,
+  "referencia": "2756",
+  "nombre": "Vestido de manga larga",
+  "categoria": "Vestidos",
+  "tallas": [
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50"
+  ],
+  "colores": [
+   {
+    "nombre": "Tinta",
+    "fotos": [
+     "img/catalogo/2756-tinta.jpg"
+    ]
+   },
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2756-grana.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2756-tinta.jpg",
+   "img/catalogo/2756-grana.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 39,
+  "referencia": "2757E",
+  "nombre": "Vestido recto con cuello drapeado estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "S",
+   "M",
+   "L"
+  ],
+  "colores": [
+   {
+    "nombre": "Tinta",
+    "fotos": [
+     "img/catalogo/2757E-tinta.jpg"
+    ]
+   },
+   {
+    "nombre": "Chocolate / Azul",
+    "fotos": [
+     "img/catalogo/2757E-choco-azul.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2757E-tinta.jpg",
+   "img/catalogo/2757E-choco-azul.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 40,
+  "referencia": "2757",
+  "nombre": "Vestido recto con cuello drapeado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "S",
+   "M",
+   "L"
+  ],
+  "colores": [
+   {
+    "nombre": "Chocolate",
+    "fotos": [
+     "img/catalogo/2757-choco-27519-cava.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2757-choco-27519-cava.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 41,
+  "referencia": "2757C",
+  "nombre": "Vestido recto con casaca",
+  "categoria": "Vestidos",
+  "tallas": [
+   "S",
+   "M",
+   "L"
+  ],
+  "colores": [
+   {
+    "nombre": "Rosa",
+    "fotos": [
+     "img/catalogo/2757C-rosa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2757C-rosa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 119.9,
+  "descripcion": null
+ },
+ {
+  "orden": 42,
+  "referencia": "2758E",
+  "nombre": "Vestido de tafetán bicolor estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Tinta",
+    "fotos": [
+     "img/catalogo/2758E-tinta.jpg"
+    ]
+   },
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2758E-grana.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2758E-tinta.jpg",
+   "img/catalogo/2758E-grana.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 129.9,
+  "descripcion": null
+ },
+ {
+  "orden": 43,
+  "referencia": "2758",
+  "nombre": "Vestido de tafetán bicolor",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Crema / Chocolate",
+    "fotos": [
+     "img/catalogo/2758-crema-choco.jpg"
+    ]
+   },
+   {
+    "nombre": "Rosa / Granate",
+    "fotos": [
+     "img/catalogo/2758-rosa-grana.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2758-crema-choco.jpg",
+   "img/catalogo/2758-rosa-grana.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 124.9,
+  "descripcion": null
+ },
+ {
+  "orden": 44,
+  "referencia": "2759",
+  "nombre": "Vestido camisero largo",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Verde",
+    "fotos": [
+     "img/catalogo/2759-verde.jpg"
+    ]
+   },
+   {
+    "nombre": "Marino",
+    "fotos": [
+     "img/catalogo/2759-marino.jpg"
+    ]
+   },
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2759-grana.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2759-verde.jpg",
+   "img/catalogo/2759-marino.jpg",
+   "img/catalogo/2759-grana.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 119.9,
+  "descripcion": null
+ },
+ {
+  "orden": 45,
+  "referencia": "2760",
+  "nombre": "Vestido drapeado de gasa",
+  "categoria": "Vestidos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Aceite",
+    "fotos": [
+     "img/catalogo/2760-aceite.jpg"
+    ]
+   },
+   {
+    "nombre": "Topos turquesa",
+    "fotos": [
+     "img/catalogo/2760-topo-turquesa.jpg"
+    ]
+   },
+   {
+    "nombre": "Caldera",
+    "fotos": [
+     "img/catalogo/2760-caldera.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2760-aceite.jpg",
+   "img/catalogo/2760-topo-turquesa.jpg",
+   "img/catalogo/2760-caldera.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 109.9,
+  "descripcion": null
+ },
+ {
+  "orden": 46,
+  "referencia": "2766E",
+  "nombre": "Vestido corto-largo estampado",
+  "categoria": "Vestidos",
+  "tallas": [
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50"
+  ],
+  "colores": [
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2766E-grana.jpg"
+    ]
+   },
+   {
+    "nombre": "Azul",
+    "fotos": [
+     "img/catalogo/2766E-azul.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2766E-grana.jpg",
+   "img/catalogo/2766E-azul.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 47,
+  "referencia": "2766",
+  "nombre": "Vestido corto-largo",
+  "categoria": "Vestidos",
+  "tallas": [
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50"
+  ],
+  "colores": [
+   {
+    "nombre": "Granate / Rosa",
+    "fotos": [
+     "img/catalogo/2766-grana-rosa.jpg"
+    ]
+   },
+   {
+    "nombre": "Tinta / Azul",
+    "fotos": [
+     "img/catalogo/2766-tinta-azul.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2766-grana-rosa.jpg",
+   "img/catalogo/2766-tinta-azul.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 48,
+  "referencia": "27851",
+  "nombre": "Vestido mini",
+  "categoria": "Vestidos",
+  "tallas": [
+   "S",
+   "M"
+  ],
+  "colores": [
+   {
+    "nombre": "Topos turquesa",
+    "fotos": [
+     "img/catalogo/27851-topo-turquesa.jpg"
+    ]
+   },
+   {
+    "nombre": "Topos negro",
+    "fotos": [
+     "img/catalogo/27851-topo-negro.jpg"
+    ]
+   },
+   {
+    "nombre": "Naranja",
+    "fotos": [
+     "img/catalogo/27851-naranja.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/27851-topo-turquesa.jpg",
+   "img/catalogo/27851-topo-negro.jpg",
+   "img/catalogo/27851-naranja.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 79.9,
+  "descripcion": null
+ },
+ {
+  "orden": 49,
+  "referencia": "2708E",
+  "nombre": "Conjunto de falda y blusa estampado",
+  "categoria": "Conjuntos",
+  "tallas": [
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50"
+  ],
+  "colores": [
+   {
+    "nombre": "Mostaza",
+    "fotos": [
+     "img/catalogo/2708E-mostaza.jpg"
+    ]
+   },
+   {
+    "nombre": "Verde",
+    "fotos": [
+     "img/catalogo/2708E-verde.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2708E-mostaza.jpg",
+   "img/catalogo/2708E-verde.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 50,
+  "referencia": "2710",
+  "nombre": "Conjunto con chaleco",
+  "categoria": "Conjuntos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Botella",
+    "fotos": [
+     "img/catalogo/2710-botella.jpg"
+    ]
+   },
+   {
+    "nombre": "Vainilla",
+    "fotos": [
+     "img/catalogo/2710-vainilla.jpg"
+    ]
+   },
+   {
+    "nombre": "Chocolate",
+    "fotos": [
+     "img/catalogo/2710-choco.jpg"
+    ]
+   },
+   {
+    "nombre": "Fresa",
+    "fotos": [
+     "img/catalogo/2710-fresa.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2710-botella.jpg",
+   "img/catalogo/2710-vainilla.jpg",
+   "img/catalogo/2710-choco.jpg",
+   "img/catalogo/2710-fresa.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 94.9,
+  "descripcion": null
+ },
+ {
+  "orden": 51,
+  "referencia": "2736",
+  "nombre": "Conjunto de flecos",
+  "categoria": "Conjuntos",
+  "tallas": [
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50"
+  ],
+  "colores": [
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2736-grana.jpg"
+    ]
+   },
+   {
+    "nombre": "Buganvilla",
+    "fotos": [
+     "img/catalogo/2736-buganvilla.jpg"
+    ]
+   },
+   {
+    "nombre": "Blanco",
+    "fotos": [
+     "img/catalogo/2736-blanco.jpg"
+    ]
+   },
+   {
+    "nombre": "Marino",
+    "fotos": [
+     "img/catalogo/2736-marino.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2736-grana.jpg",
+   "img/catalogo/2736-buganvilla.jpg",
+   "img/catalogo/2736-blanco.jpg",
+   "img/catalogo/2736-marino.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 99.9,
+  "descripcion": null
+ },
+ {
+  "orden": 52,
+  "referencia": "2737",
+  "nombre": "Traje con lazo lateral",
+  "categoria": "Conjuntos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Rosa",
+    "fotos": [
+     "img/catalogo/2737-rosa.jpg"
+    ]
+   },
+   {
+    "nombre": "Rojo",
+    "fotos": [
+     "img/catalogo/2737-rojo.jpg"
+    ]
+   },
+   {
+    "nombre": "Marino",
+    "fotos": [
+     "img/catalogo/2737-marino.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2737-rosa.jpg",
+   "img/catalogo/2737-rojo.jpg",
+   "img/catalogo/2737-marino.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 53,
+  "referencia": "2743E",
+  "nombre": "Conjunto de casaca y pantalón estampado",
+  "categoria": "Conjuntos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Rosa",
+    "fotos": [
+     "img/catalogo/2743E-rosa.jpg"
+    ]
+   },
+   {
+    "nombre": "Azul",
+    "fotos": [
+     "img/catalogo/2743E-azul.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2743E-rosa.jpg",
+   "img/catalogo/2743E-azul.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 54,
+  "referencia": "2754",
+  "nombre": "Conjunto de pantalón de madrina",
+  "categoria": "Conjuntos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [
+   {
+    "nombre": "Botella",
+    "fotos": [
+     "img/catalogo/2754-botella.jpg"
+    ]
+   },
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2754-grana.jpg"
+    ]
+   },
+   {
+    "nombre": "Blanco",
+    "fotos": [
+     "img/catalogo/2754-blanco.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2754-botella.jpg",
+   "img/catalogo/2754-grana.jpg",
+   "img/catalogo/2754-blanco.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 109.9,
+  "descripcion": null
+ },
+ {
+  "orden": 55,
+  "referencia": "2743",
+  "nombre": "Conjunto de casaca y pantalón",
+  "categoria": "Conjuntos",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [],
+  "fotos": [],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 104.9,
+  "descripcion": null
+ },
+ {
+  "orden": 56,
+  "referencia": "27307",
+  "nombre": "Falda de tafetán",
+  "categoria": "Tops y faldas",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48"
+  ],
+  "colores": [
+   {
+    "nombre": "Petróleo",
+    "fotos": [
+     "img/catalogo/2725-blanco-27307-petroleo.jpg"
+    ]
+   },
+   {
+    "nombre": "Chocolate",
+    "fotos": [
+     "img/catalogo/2725-cava-27307-choco.jpg",
+     "img/catalogo/2749-cava-27307-choco.jpg"
+    ]
+   },
+   {
+    "nombre": "Granate",
+    "fotos": [
+     "img/catalogo/2749-cava-27307-grana.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2725-blanco-27307-petroleo.jpg",
+   "img/catalogo/2725-cava-27307-choco.jpg",
+   "img/catalogo/2749-cava-27307-grana.jpg",
+   "img/catalogo/2749-cava-27307-choco.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 79.9,
+  "descripcion": null
+ },
+ {
+  "orden": 57,
+  "referencia": "2725",
+  "nombre": "Top de tirantes con nudo",
+  "categoria": "Tops y faldas",
+  "tallas": [
+   "S",
+   "M",
+   "L"
+  ],
+  "colores": [
+   {
+    "nombre": "Blanco",
+    "fotos": [
+     "img/catalogo/2725-blanco-27307-petroleo.jpg"
+    ]
+   },
+   {
+    "nombre": "Cava",
+    "fotos": [
+     "img/catalogo/2725-cava-27307-choco.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2725-blanco-27307-petroleo.jpg",
+   "img/catalogo/2725-cava-27307-choco.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 59.9,
+  "descripcion": null
+ },
+ {
+  "orden": 58,
+  "referencia": "2749",
+  "nombre": "Blusa con lazo lateral",
+  "categoria": "Tops y faldas",
+  "tallas": [
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "colores": [
+   {
+    "nombre": "Cava",
+    "fotos": [
+     "img/catalogo/2749-cava-27307-grana.jpg",
+     "img/catalogo/2749-cava-27307-choco.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2749-cava-27307-grana.jpg",
+   "img/catalogo/2749-cava-27307-choco.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 64.9,
+  "descripcion": null
+ },
+ {
+  "orden": 59,
+  "referencia": "27202",
+  "nombre": "Pantalón fluido",
+  "categoria": "Tops y faldas",
+  "tallas": [
+   "38",
+   "40",
+   "42",
+   "44",
+   "46",
+   "48",
+   "50",
+   "52"
+  ],
+  "colores": [],
+  "fotos": [],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 59.9,
+  "descripcion": null
+ },
+ {
+  "orden": 60,
+  "referencia": "2700",
+  "nombre": "Foulard de seda fría",
+  "categoria": "Complementos",
+  "tallas": [
+   "Única"
+  ],
+  "colores": [
+   {
+    "nombre": "Piedra",
+    "fotos": [
+     "img/catalogo/2700-piedra.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2700-piedra.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 49.9,
+  "descripcion": null
+ },
+ {
+  "orden": 61,
+  "referencia": "27519",
+  "nombre": "Mangas de gasa",
+  "categoria": "Complementos",
+  "tallas": [
+   "Única"
+  ],
+  "colores": [
+   {
+    "nombre": "Cava",
+    "fotos": [
+     "img/catalogo/2757-choco-27519-cava.jpg"
+    ]
+   }
+  ],
+  "fotos": [
+   "img/catalogo/2757-choco-27519-cava.jpg"
+  ],
+  "estado": "disponible",
+  "novedad": true,
+  "precio": 49.9,
+  "descripcion": null
+ }
+]

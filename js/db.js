@@ -1,39 +1,34 @@
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=2';
 
 export const configurado = !SUPABASE_URL.startsWith('PON_') && !SUPABASE_KEY.startsWith('PON_');
-// Supabase solo se descarga si está configurado (en modo ejemplo no hace falta).
+// Supabase solo se descarga si está configurado.
 export const sb = configurado
   ? (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient(SUPABASE_URL, SUPABASE_KEY)
   : null;
 const BUCKET = 'fotos';
 
-// ---------- Prendas de ejemplo (solo mientras no hay Supabase) ----------
-const EJEMPLO = [
-  { id: 'e1', nombre: 'Vestido midi satinado', precio: 59, categoria: 'Vestidos', tallas: ['S', 'M', 'L'], estado: 'disponible', novedad: true, descripcion: 'Satén con caída, tirantes finos y escote en pico. Perfecto para bodas e invitadas.', fotos: [], color: '#7B2D3B' },
-  { id: 'e2', nombre: 'Vestido largo de flores', precio: 49, categoria: 'Vestidos', tallas: ['M', 'L'], estado: 'disponible', novedad: true, descripcion: 'Gasa con forro y cinturón a juego.', fotos: [], color: '#C98B8B' },
-  { id: 'e3', nombre: 'Jeans wide leg', precio: 39, categoria: 'Jeans', tallas: ['36', '38', '40', '42'], estado: 'disponible', descripcion: 'Tiro alto, pierna ancha y lavado claro.', fotos: [], color: '#5F7A99' },
-  { id: 'e4', nombre: 'Vestido de punto', precio: 35, categoria: 'Vestidos', tallas: ['Única'], estado: 'reservado', descripcion: 'Punto suave, ajustado, ideal para otoño.', fotos: [], color: '#8C7B6B' },
-  { id: 'e5', nombre: 'Vestido de lentejuelas', precio: 65, categoria: 'Fiesta', tallas: ['S', 'M'], estado: 'disponible', novedad: true, descripcion: 'Corto, con brillo discreto y espalda abierta.', fotos: [], color: '#1F2A44' },
-  { id: 'e6', nombre: 'Bolso de mano dorado', precio: 25, categoria: 'Complementos', tallas: [], estado: 'disponible', descripcion: 'Bolso joya con cadena desmontable.', fotos: [], color: '#B89458' },
-  { id: 'e7', nombre: 'Vestido largo verde', precio: 69, categoria: 'Fiesta', tallas: ['S', 'M', 'L'], estado: 'vendido', descripcion: 'Escote halter y abertura lateral.', fotos: [], color: '#3F6B4F' },
-  { id: 'e8', nombre: 'Vestido camisero de lino', precio: 42, categoria: 'Vestidos', tallas: ['S', 'M', 'L', 'XL'], estado: 'disponible', descripcion: 'Fresco, con bolsillos y botones de nácar.', fotos: [], color: '#D2C2A8' },
-];
-
-// ---------- Catálogo ----------
+// ---------- Catálogo (lo que ve todo el mundo) ----------
 export async function listarPrendas() {
-  if (!configurado) return EJEMPLO;
+  if (!configurado) return (await fetch('data/catalogo.json?v=2')).json();
   const { data, error } = await sb.from('prendas').select('*')
     .order('orden', { ascending: true }).order('created_at', { ascending: false });
   if (error) throw error;
   return data;
 }
-export const urlFoto = (ruta) => (!ruta ? '' : ruta.startsWith('http') ? ruta
+// Las fotos del catálogo del proveedor están en la web (img/…); las que sube la tienda, en Supabase.
+export const urlFoto = (ruta) => (!ruta ? '' : /^(https?:|img\/|data:)/.test(ruta) ? ruta
   : sb.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl);
 
-// ---------- Administración ----------
+// ---------- Solo la tienda ----------
 export async function sesion() {
+  if (!configurado) return null;
   const { data } = await sb.auth.getSession();
   return data.session;
+}
+export async function esAdmin() {
+  if (!configurado || !(await sesion())) return false;
+  const { data } = await sb.rpc('es_admin');
+  return data === true;
 }
 export async function entrarConEmail(email) {
   const emailRedirectTo = location.href.split('#')[0].split('?')[0];
@@ -41,6 +36,18 @@ export async function entrarConEmail(email) {
   if (error) throw error;
 }
 export const salir = () => sb.auth.signOut();
+
+// Referencia, precio de compra y datos del proveedor: tabla privada, solo la ve la tienda.
+export async function listarCostes() {
+  const { data, error } = await sb.from('costes').select('*');
+  if (error) throw error;
+  return Object.fromEntries(data.map((c) => [c.referencia, c]));
+}
+export async function guardarCoste(referencia, precio_compra) {
+  if (!referencia) return;
+  const { error } = await sb.from('costes').upsert({ referencia, precio_compra });
+  if (error) throw error;
+}
 
 export async function guardarPrenda(v) {
   const { id, ...datos } = v;
@@ -51,7 +58,7 @@ export async function guardarPrenda(v) {
 export async function borrarPrenda(v) {
   const { error } = await sb.from('prendas').delete().eq('id', v.id);
   if (error) throw error;
-  const rutas = (v.fotos || []).filter((r) => !r.startsWith('http'));
+  const rutas = (v.fotos || []).filter((r) => !/^(https?:|img\/)/.test(r));
   if (rutas.length) await sb.storage.from(BUCKET).remove(rutas);
 }
 export async function cambiarEstado(id, estado) {

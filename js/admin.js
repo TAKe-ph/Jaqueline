@@ -1,6 +1,7 @@
-import { EMAIL_CONTACTO } from './config.js?v=1';
-import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, subirFoto } from './db.js?v=1';
-import { esc, euros, provisional } from './comun.js?v=1';
+import { EMAIL_CONTACTO } from './config.js?v=2';
+import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, subirFoto } from './db.js?v=2';
+import { muestra } from './colores.js?v=2';
+import { esc, euros, provisional } from './comun.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
@@ -9,6 +10,8 @@ let prendas = [];
 let editando = null;     // prenda que se está editando (o null si es nueva)
 let fotos = [];          // rutas de las fotos del formulario
 let subiendo = 0;
+let costes = {};
+let colores = [];        // [{nombre, fotos}] del formulario
 
 // ---------- Acceso ----------
 async function iniciar() {
@@ -47,7 +50,7 @@ $('salir').addEventListener('click', () => salir());
 
 // ---------- Lista ----------
 async function cargar() {
-  prendas = await listarPrendas();
+  [prendas, costes] = await Promise.all([listarPrendas(), listarCostes()]);
   const n = (e) => prendas.filter((p) => p.estado === e).length;
   $('resumen').textContent = `${prendas.length} prendas · ${n('disponible')} disponibles · ${n('reservado')} reservadas · ${n('vendido')} vendidas`;
   $('cats').innerHTML = [...new Set(['Vestidos', 'Fiesta', 'Jeans', 'Complementos', ...prendas.map((p) => p.categoria).filter(Boolean)])]
@@ -57,7 +60,8 @@ async function cargar() {
       <img src="${esc(p.fotos?.length ? urlFoto(p.fotos[0]) : provisional())}" alt="" loading="lazy">
       <div>
         <div class="n">${esc(p.nombre)}${p.novedad ? ' · <small>Novedad</small>' : ''}</div>
-        <div class="p">${euros(p.precio)} · ${esc(p.categoria || '')} · ${esc((p.tallas || []).join(', '))}</div>
+        <div class="p">${p.precio != null ? euros(p.precio) : 'Sin precio de venta'} · ${esc(p.categoria || '')} · ${esc((p.colores || []).map((c) => c.nombre).join(', '))}</div>
+        ${p.referencia ? `<div class="ref">Ref. ${esc(p.referencia)} · compra ${costes[p.referencia]?.precio_compra != null ? euros(costes[p.referencia].precio_compra) : '—'}</div>` : ''}
         <div class="botones">
           ${Object.entries(ESTADOS).map(([k, t]) => `<button data-estado="${k}" class="${p.estado === k ? 'si' : ''}">${t}</button>`).join('')}
           <button data-editar>Editar</button>
@@ -87,8 +91,14 @@ function abrir(p) {
   f.nombre.value = p?.nombre || '';
   f.precio.value = p?.precio != null ? String(p.precio).replace('.', ',') : '';
   f.categoria.value = p?.categoria || '';
+  f.referencia.value = p?.referencia || '';
+  const c = costes[p?.referencia]?.precio_compra;
+  f.compra.value = c != null ? String(c).replace('.', ',') : '';
+  colores = structuredClone(p?.colores || []);
+  pintarColores();
   f.descripcion.value = p?.descripcion || '';
   f.novedad.checked = p ? !!p.novedad : true;
+  f.nuevo_color.value = '';
   const tallas = p?.tallas || [];
   $('tallas').innerHTML = TALLAS.map((t) => `<button type="button" data-v="${t}" class="${tallas.includes(t) ? 'si' : ''}">${t}</button>`).join('');
   f.otras.value = tallas.filter((t) => !TALLAS.includes(t)).join(', ');
@@ -101,13 +111,35 @@ const marcarEstado = (v) => $('estado').querySelectorAll('button').forEach((b) =
 $('estado').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) marcarEstado(b.dataset.v); });
 $('tallas').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) b.classList.toggle('si'); });
 
+function pintarColores() {
+  $('colores').innerHTML = colores.map((c, i) => `<button type="button" data-i="${i}"><i style="background:${muestra(c.nombre)}"></i>${esc(c.nombre)} ×</button>`).join('') || '<small>Sin colores</small>';
+}
+$('colores').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-i]'); if (!b) return;
+  const c = colores[+b.dataset.i];
+  if (!confirm(`¿Quitar el color ${c.nombre}${c.fotos?.length ? ' y sus fotos' : ''}?`)) return;
+  colores.splice(+b.dataset.i, 1);
+  fotos = fotos.filter((r) => !(c.fotos || []).includes(r));
+  pintarColores(); pintarFotos();
+});
+$('form').nuevo_color.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const n = e.target.value.trim();
+  if (n && !colores.some((c) => c.nombre.toLowerCase() === n.toLowerCase())) colores.push({ nombre: n, fotos: [] });
+  e.target.value = ''; pintarColores();
+});
+
 function pintarFotos() {
   $('fotos').innerHTML = fotos.map((r, i) => `<div data-i="${i}" style="background-image:url('${esc(urlFoto(r))}')"><span>×</span></div>`).join('')
     + '<div class="subiendo"></div>'.repeat(subiendo);
 }
 $('fotos').addEventListener('click', (e) => {
   const d = e.target.closest('[data-i]'); if (!d) return;
-  if (confirm('¿Quitar esta foto?')) { fotos.splice(+d.dataset.i, 1); pintarFotos(); }
+  if (!confirm('¿Quitar esta foto?')) return;
+  const [r] = fotos.splice(+d.dataset.i, 1);
+  colores.forEach((c) => { c.fotos = (c.fotos || []).filter((x) => x !== r); });
+  pintarFotos();
 });
 $('archivos').addEventListener('change', async (e) => {
   const archivos = [...e.target.files]; e.target.value = '';
@@ -125,7 +157,11 @@ $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (subiendo) { $('form-msg').textContent = 'Espera a que terminen de subir las fotos.'; return; }
   const f = e.target;
+  const num = (v) => { const t = v.trim().replace(/[€\s]/g, '').replace(',', '.'); return t === '' ? null : Number(t); };
   const precio = f.precio.value.trim().replace(/[€\s]/g, '').replace(',', '.');
+  const compra = num(f.compra.value);
+  const pendiente = f.nuevo_color.value.trim();
+  if (pendiente && !colores.some((c) => c.nombre.toLowerCase() === pendiente.toLowerCase())) colores.push({ nombre: pendiente, fotos: [] });
   const tallas = [...$('tallas').querySelectorAll('.si')].map((b) => b.dataset.v)
     .concat(f.otras.value.split(',').map((t) => t.trim()).filter(Boolean));
   const datos = {
@@ -133,14 +169,16 @@ $('form').addEventListener('submit', async (e) => {
     precio: precio === '' ? null : Number(precio),
     categoria: f.categoria.value.trim() || null,
     descripcion: f.descripcion.value.trim() || null,
-    tallas, fotos,
+    tallas, fotos, colores,
+    referencia: f.referencia.value.trim() || null,
     novedad: f.novedad.checked,
     estado: $('estado').querySelector('.si')?.dataset.v || 'disponible',
   };
-  if (precio !== '' && Number.isNaN(datos.precio)) { $('form-msg').textContent = 'El precio no es un número.'; return; }
+  if ((precio !== '' && Number.isNaN(datos.precio)) || Number.isNaN(compra)) { $('form-msg').textContent = 'Algún precio no es un número.'; return; }
   $('guardar').disabled = true;
   try {
     await guardarPrenda(editando ? { id: editando.id, ...datos } : datos);
+    if (datos.referencia && compra !== (costes[datos.referencia]?.precio_compra ?? null)) await guardarCoste(datos.referencia, compra);
     $('dlg').close(); cargar();
   } catch (err) {
     console.error(err); $('form-msg').textContent = 'No se ha podido guardar. Revisa la conexión y vuelve a intentarlo.';

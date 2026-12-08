@@ -7,7 +7,7 @@
 <meta name="description" content="Jaque_line women collection: vestidos, jeans y complementos en Barcelona. Encuentra ese look que no lleva todo el mundo. Novedades cada semana.">
 <meta name="theme-color" content="#F6E7E2">
 <link rel="icon" href="icons/icono.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilo.css?v=1">
+<link rel="stylesheet" href="css/estilo.css?v=2">
 </head>
 <body>
 <div class="barra-negra" id="aviso">Novedades cada semana</div>
@@ -26,15 +26,21 @@
 </header>
 
 <section class="portada" id="portada">
+  <div class="triptico">
+    <img src="img/catalogo/2705-rojo.jpg" alt="">
+    <img src="img/catalogo/2701E-aceite.jpg" alt="">
+    <img src="img/catalogo/2716-botella.jpg" alt="">
+  </div>
   <div class="texto">
-    <div class="pequeno">Nueva colección</div>
-    <h1>Tu look,<br>solo tuyo</h1>
+    <div class="pequeno">Primavera · Verano 2027</div>
+    <h1>Para invitadas<br>y madrinas</h1>
     <a class="boton-claro" href="#coleccion">Ver colección</a>
   </div>
 </section>
 
 <h2 class="titulo" id="coleccion">La colección</h2>
-<p class="subtitulo">Piezas únicas, pocas unidades de cada una</p>
+<p class="subtitulo">Vestidos de fiesta, conjuntos y complementos</p>
+<div class="selector-vista oculto" id="selector-vista"><button data-v="clientes" class="activo">Clientes</button><button data-v="dueno">Dueño</button></div>
 <div class="filtros" id="filtros"></div>
 <div class="rejilla" id="rejilla"></div>
 
@@ -58,6 +64,6 @@
 
 <div class="ficha-fondo oculto" id="ficha-fondo"><article class="ficha" id="ficha"></article></div>
 
-<script type="module" src="js/catalogo.js?v=1"></script>
+<script type="module" src="js/catalogo.js?v=2"></script>
 </body>
 </html>

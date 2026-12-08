@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#F6E7E2">
 <link rel="icon" href="icons/icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/estilo.css?v=8">
-<link rel="stylesheet" href="css/admin.css?v=8">
+<link rel="stylesheet" href="css/estilo.css?v=9">
+<link rel="stylesheet" href="css/admin.css?v=9">
 </head>
 <body class="panel">
 
@@ -57,6 +57,11 @@
       <label>Precio de compra (€)<input name="compra" inputmode="decimal" placeholder="88,00"></label>
     </div>
     <p class="desglose" id="desglose"></p>
+    <div class="multis oculto" id="multis">
+      <div class="lbl">Precio de venta recomendado <small>(sobre el coste con IVA y RE; toca uno para ponerlo)</small></div>
+      <div id="multis-lista"></div>
+      <label class="propio">Otro multiplicador ×<input id="multi-propio" inputmode="decimal" placeholder="1,35"></label>
+    </div>
     <p class="aviso-privado">🔒 La referencia y el precio de compra solo los ves tú.</p>
 
     <div class="lbl">Colores <small>(toca × para quitar un color que no tengáis)</small></div>
@@ -87,6 +92,6 @@
   </form>
 </dialog>
 
-<script type="module" src="js/admin.js?v=8"></script>
+<script type="module" src="js/admin.js?v=9"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
-import { EMAIL_CONTACTO, IVA, RECARGO_EQUIVALENCIA } from './config.js?v=8';
-import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto } from './db.js?v=8';
-import { muestra } from './colores.js?v=8';
-import { esc, euros, provisional } from './comun.js?v=8';
+import { EMAIL_CONTACTO, IVA, RECARGO_EQUIVALENCIA } from './config.js?v=9';
+import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto } from './db.js?v=9';
+import { muestra } from './colores.js?v=9';
+import { esc, euros, provisional } from './comun.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
@@ -116,6 +116,7 @@ function abrir(p) {
   f.referencia.value = p?.referencia || '';
   const c = costes[p?.referencia]?.precio_compra;
   f.compra.value = c != null ? String(c).replace('.', ',') : '';
+  $('multi-propio').value = '';
   calcular();
   colores = structuredClone(p?.colores || []);
   pintarColores();
@@ -137,8 +138,26 @@ $('tallas').addEventListener('click', (e) => { const b = e.target.closest('butto
 function calcular() {
   const f = $('form');
   const n = (v) => { const t = v.trim().replace(/[€\s]/g, '').replace(',', '.'); return t === '' || isNaN(t) ? null : Number(t); };
-  $('desglose').innerHTML = textoCompra(n(f.compra.value), n(f.precio.value));
+  const compra = n(f.compra.value), venta = n(f.precio.value);
+  $('desglose').innerHTML = textoCompra(compra, venta);
+  $('multis').classList.toggle('oculto', compra == null);
+  if (compra == null) return;
+  const coste = desglose(compra).total;
+  const propio = n($('multi-propio').value);
+  const lista = [...MULTIS, ...(propio && !MULTIS.includes(propio) ? [propio] : [])];
+  $('multis-lista').innerHTML = lista.map((m) => {
+    const pv = r2(coste * m);
+    return `<button type="button" class="multi ${venta === pv ? 'si' : ''}" data-pv="${pv}">
+      <span>×${String(m).replace('.', ',')}</span><b>${euros(pv)}</b><small>ganas ${euros(r2(pv - coste))}</small></button>`;
+  }).join('');
 }
+const MULTIS = [1.15, 1.2, 1.5, 1.8, 2, 2.5];
+$('multis-lista').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pv]'); if (!b) return;
+  $('form').precio.value = String(b.dataset.pv).replace('.', ',');
+  calcular();
+});
+$('multi-propio').addEventListener('input', calcular);
 $('form').compra.addEventListener('input', calcular);
 $('form').precio.addEventListener('input', calcular);
 

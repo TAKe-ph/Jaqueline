@@ -1,7 +1,7 @@
-import { EMAIL_CONTACTO } from './config.js?v=3';
-import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, subirFoto } from './db.js?v=3';
-import { muestra } from './colores.js?v=3';
-import { esc, euros, provisional } from './comun.js?v=3';
+import { EMAIL_CONTACTO } from './config.js?v=4';
+import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, subirFoto } from './db.js?v=4';
+import { muestra } from './colores.js?v=4';
+import { esc, euros, provisional } from './comun.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
@@ -50,7 +50,13 @@ $('salir').addEventListener('click', () => salir());
 
 // ---------- Lista ----------
 async function cargar() {
-  [prendas, costes] = await Promise.all([listarPrendas(), listarCostes()]);
+  try {
+    [prendas, costes] = await Promise.all([listarPrendas(true), listarCostes()]);
+  } catch (err) {
+    console.error(err);
+    $('resumen').textContent = 'No se ha podido leer la base de datos: ' + (err.message || err.code || err);
+    return;
+  }
   const n = (e) => prendas.filter((p) => p.estado === e).length;
   $('resumen').textContent = `${prendas.length} prendas · ${n('disponible')} disponibles · ${n('reservado')} reservadas · ${n('vendido')} vendidas`;
   $('cats').innerHTML = [...new Set(['Vestidos', 'Fiesta', 'Jeans', 'Complementos', ...prendas.map((p) => p.categoria).filter(Boolean)])]

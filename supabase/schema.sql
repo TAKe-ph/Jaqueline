@@ -53,6 +53,12 @@ create policy "costes: solo la tienda" on public.costes
 
 grant execute on function public.es_admin() to anon, authenticated;
 
+-- Permisos de la API (los proyectos nuevos de Supabase ya no los dan solos).
+grant usage on schema public to anon, authenticated;
+grant select on public.prendas to anon, authenticated;
+grant insert, update, delete on public.prendas to authenticated;
+grant select, insert, update, delete on public.costes to authenticated;
+
 -- Fotos: bucket público para leer, solo la tienda sube y borra.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('fotos', 'fotos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])

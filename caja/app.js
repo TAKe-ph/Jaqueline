@@ -1,0 +1,587 @@
+// Caja registradora de Jaque_line.
+// Todo se guarda primero en este portátil (funciona sin internet) y se sube a Supabase cuando hay conexión.
+import { SUPABASE_URL, SUPABASE_KEY, IVA, NOMBRE_TIENDA, DIRECCION, INSTAGRAM, WHATSAPP } from '../js/config.js?v=10';
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const euros = (n) => r2(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uuid = () => crypto.randomUUID();
+const hoy = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const hora = (f) => new Date(f).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const fechaLarga = (f) => new Date(f).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+function aviso(texto) {
+  const a = $('#aviso'); a.textContent = texto; a.classList.remove('oculto');
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.add('oculto'), 3000);
+}
+
+// ---------- Almacén local (IndexedDB) ----------
+const idb = new Promise((ok, mal) => {
+  const r = indexedDB.open('caja-jaqueline', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+});
+async function leer(clave, porDefecto) {
+  const db = await idb;
+  return new Promise((ok) => {
+    const r = db.transaction('kv').objectStore('kv').get(clave);
+    r.onsuccess = () => ok(r.result ?? porDefecto); r.onerror = () => ok(porDefecto);
+  });
+}
+async function guardar(clave, valor) {
+  const db = await idb;
+  return new Promise((ok, mal) => {
+    const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(valor, clave);
+    t.oncomplete = ok; t.onerror = () => mal(t.error);
+  });
+}
+
+// Estado en memoria
+const E = {
+  prendas: [],      // copia de la tabla prendas
+  stockServ: {},    // { prenda_id: { variante: cantidad } } según Supabase
+  ventas: [],       // ventas (las de este portátil y las últimas del servidor)
+  cola: [],         // cambios pendientes de subir: { tabla, op: 'upsert'|'update', fila|id+cambios }
+  contador: {},     // { '2026': 12 }
+  ticket: null,     // diseño del ticket
+  carrito: [],      // líneas del ticket en curso
+  dispositivo: '',
+};
+
+const TICKET_INICIAL = {
+  logo: '', logoAncho: 60,
+  titulo: NOMBRE_TIENDA,
+  cabecera: ['Women collection', DIRECCION, 'NIF: ', WHATSAPP ? 'Tel. ' + WHATSAPP.replace(/^34/, '') : '', INSTAGRAM ? 'Instagram @' + INSTAGRAM : ''].filter((x) => x !== '').join('\n'),
+  pie: '¡Gracias por tu compra!\nCambios en 15 días con este ticket.\nNo se devuelve dinero.',
+  papel: 58, letra: 11, prefijo: 'T', copias: 1,
+  desgloseIva: true, verReferencia: true, agotarWeb: true,
+};
+
+// ---------- Supabase ----------
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let sesionActiva = null;
+sb.auth.onAuthStateChange((_ev, s) => { sesionActiva = s; pintarCuenta(); if (s) sincronizar(); });
+
+// ---------- Prendas y stock ----------
+const precioDe = (p) => (p.precio_rebaja != null && p.precio_rebaja !== '' ? Number(p.precio_rebaja) : Number(p.precio || 0));
+const urlFoto = (ruta) => !ruta ? '' : /^(https?:|data:)/.test(ruta) ? ruta
+  : ruta.startsWith('img/') ? '../' + ruta
+  : `${SUPABASE_URL}/storage/v1/object/public/fotos/${ruta}`;
+function variantesDe(p) {
+  const tallas = p.tallas?.length ? p.tallas : [''];
+  const colores = (p.colores || []).map((c) => c.nombre).filter(Boolean);
+  const lista = [];
+  for (const t of tallas) for (const c of (colores.length ? colores : [''])) lista.push([t, c].filter(Boolean).join(' · '));
+  for (const v of Object.keys(stockDe(p.id))) if (!lista.includes(v)) lista.push(v);
+  return lista;
+}
+// Stock = lo que dice Supabase + los movimientos que aún no se han subido.
+function stockDe(id) {
+  const s = { ...(E.stockServ[id] || {}) };
+  for (const c of E.cola) if (c.tabla === 'movimientos_stock' && c.fila.prenda_id === id && !c.subido)
+    s[c.fila.variante] = (s[c.fila.variante] || 0) + c.fila.cantidad;
+  return s;
+}
+const stockTotal = (id) => Object.values(stockDe(id)).reduce((a, b) => a + b, 0);
+const tieneStock = (id) => Object.keys(stockDe(id)).length > 0;
+
+function movimiento(prenda_id, variante, cantidad, motivo, venta_id = null) {
+  return { tabla: 'movimientos_stock', op: 'upsert', fila: { id: uuid(), prenda_id, variante, cantidad, motivo, venta_id, fecha: new Date().toISOString() } };
+}
+// Cambia «disponible/vendido» en la web según el stock.
+function revisarAgotado(id) {
+  if (!E.ticket.agotarWeb || !tieneStock(id)) return [];
+  const p = E.prendas.find((x) => x.id === id); if (!p) return [];
+  const total = stockTotal(id);
+  const estado = total <= 0 ? 'vendido' : p.estado === 'vendido' ? 'disponible' : null;
+  if (!estado || estado === p.estado) return [];
+  p.estado = estado;
+  return [{ tabla: 'prendas', op: 'update', id, cambios: { estado } }];
+}
+
+async function encolar(cambios) {
+  E.cola.push(...cambios);
+  await guardar('cola', E.cola);
+  await guardar('prendas', E.prendas);
+  pintarEstado();
+  sincronizar();
+}
+
+// ---------- Sincronización ----------
+let sincronizando = false;
+async function sincronizar() {
+  if (sincronizando || !navigator.onLine || !sesionActiva) { pintarEstado(); return; }
+  sincronizando = true; pintarEstado();
+  try {
+    // 1) Subir lo pendiente, en orden.
+    while (E.cola.length) {
+      const c = E.cola[0];
+      const q = c.op === 'update' ? sb.from(c.tabla).update(c.cambios).eq('id', c.id)
+        : sb.from(c.tabla).upsert(c.fila, { onConflict: 'id' });
+      const { error } = await q;
+      if (error) throw error;
+      E.cola.shift();
+      await guardar('cola', E.cola);
+    }
+    // 2) Bajar prendas, stock y ventas recientes.
+    const desde = new Date(Date.now() - 120 * 864e5).toISOString();
+    const [pr, st, ve] = await Promise.all([
+      sb.from('prendas').select('*').order('orden').order('created_at', { ascending: false }),
+      sb.from('stock_actual').select('*'),
+      sb.from('ventas').select('*').gte('fecha', desde).order('fecha', { ascending: false }),
+    ]);
+    for (const r of [pr, st, ve]) if (r.error) throw r.error;
+    E.prendas = pr.data; E.ejemplo = false;
+    E.stockServ = {};
+    for (const s of st.data) (E.stockServ[s.prenda_id] ||= {})[s.variante] = s.cantidad;
+    const locales = new Map(E.ventas.map((v) => [v.id, v]));
+    for (const v of ve.data) locales.set(v.id, { ...v, total: Number(v.total) });
+    E.ventas = [...locales.values()].filter((v) => !v.prueba && (v.fecha >= desde || v.pendiente)).sort((a, b) => b.fecha.localeCompare(a.fecha));
+    for (const v of E.ventas) v.pendiente = false;
+    // Que el nº de ticket no se repita aunque se reinstale la caja.
+    for (const v of ve.data) {
+      const m = /(\d{4})-(\d+)$/.exec(v.numero || '');
+      if (m) E.contador[m[1]] = Math.max(E.contador[m[1]] || 0, Number(m[2]));
+    }
+    await Promise.all([guardar('prendas', E.prendas), guardar('stockServ', E.stockServ), guardar('ventas', E.ventas), guardar('contador', E.contador)]);
+    E.ultimaSync = new Date(); await guardar('ultimaSync', E.ultimaSync);
+    E.errorSync = '';
+  } catch (e) {
+    console.error(e); E.errorSync = e.message || String(e);
+  } finally {
+    sincronizando = false; pintarTodo();
+  }
+}
+function pintarEstado() {
+  const b = $('#estado-sync'), n = E.cola.length;
+  b.className = 'estado';
+  if (!navigator.onLine) { b.textContent = n ? `Sin internet · ${n} por subir` : 'Sin internet'; if (n) b.classList.add('pend'); }
+  else if (!sesionActiva) { b.textContent = E.ejemplo ? 'Modo prueba · entrar' : 'Sin cuenta · entrar'; b.classList.add('pend'); }
+  else if (sincronizando) b.textContent = 'Sincronizando…';
+  else if (E.errorSync) { b.textContent = '⚠ Error al subir'; b.classList.add('pend'); b.title = E.errorSync; }
+  else if (n) { b.textContent = `${n} por subir`; b.classList.add('pend'); }
+  else { b.textContent = '✓ Al día'; b.classList.add('ok'); b.title = E.ultimaSync ? 'Última vez: ' + fechaLarga(E.ultimaSync) : ''; }
+}
+$('#estado-sync').onclick = () => { if (!sesionActiva) return irA('ajustes'); sincronizar(); };
+addEventListener('online', sincronizar);
+addEventListener('offline', pintarEstado);
+setInterval(sincronizar, 5 * 60 * 1000);
+
+// ---------- Navegación ----------
+function irA(vista) {
+  $$('.barra nav button').forEach((b) => b.classList.toggle('si', b.dataset.vista === vista));
+  $$('.vista').forEach((v) => v.classList.toggle('oculto', v.id !== vista));
+  pintarTodo();
+  if (vista === 'vender') $('#buscar').focus();
+}
+$$('.barra nav button').forEach((b) => (b.onclick = () => irA(b.dataset.vista)));
+const vistaActual = () => $('.barra nav button.si').dataset.vista;
+function pintarTodo() {
+  pintarEstado();
+  ({ vender: pintarVender, inventario: pintarInventario, ventas: pintarVentas, ajustes: pintarAjustes })[vistaActual()]();
+}
+
+// ---------- VENDER ----------
+let categoria = '';
+const coincide = (p, q) => !q || [p.nombre, p.referencia, p.categoria].some((x) => (x || '').toLowerCase().includes(q));
+function pintarVender() {
+  const cats = [...new Set(E.prendas.map((p) => p.categoria).filter(Boolean))];
+  $('#cats').innerHTML = ['', ...cats].map((c) => `<button data-c="${esc(c)}" class="${c === categoria ? 'si' : ''}">${esc(c || 'Todo')}</button>`).join('');
+  $$('#cats button').forEach((b) => (b.onclick = () => { categoria = b.dataset.c; pintarVender(); }));
+  const q = $('#buscar').value.trim().toLowerCase();
+  const lista = E.prendas.filter((p) => coincide(p, q) && (!categoria || p.categoria === categoria));
+  $('#rejilla').innerHTML = lista.map((p) => {
+    const foto = urlFoto(p.fotos?.[0] || p.colores?.[0]?.fotos?.[0]);
+    const st = tieneStock(p.id) ? stockTotal(p.id) : null;
+    const rebaja = p.precio_rebaja != null && p.precio_rebaja !== '';
+    return `<button class="prod" data-id="${p.id}">
+      <div class="foto" style="${foto ? `background-image:url('${esc(foto)}')` : ''}">${foto ? '' : 'JL'}</div>
+      <div class="info"><div class="n">${esc(p.nombre)}</div>
+      <div class="p">${rebaja ? `<s>${euros(p.precio)}</s>` : ''}${euros(precioDe(p))}</div>
+      <div class="s ${st !== null && st <= 0 ? 'cero' : ''}">${esc(p.referencia || '')}${st !== null ? ` · ${st} en stock` : ''}</div></div>
+    </button>`;
+  }).join('') || '<p class="nota">No hay prendas. Entra con la cuenta de la tienda en ⚙️ Ajustes para cargarlas.</p>';
+  $$('#rejilla .prod').forEach((b) => (b.onclick = () => elegirPrenda(E.prendas.find((p) => p.id === b.dataset.id))));
+  pintarCarrito();
+}
+$('#buscar').oninput = pintarVender;
+// Lector de códigos: al pulsar Enter, si la referencia coincide exacta, se añade.
+$('#buscar').onkeydown = (e) => {
+  if (e.key !== 'Enter') return;
+  const q = e.target.value.trim().toLowerCase();
+  const p = E.prendas.find((x) => (x.referencia || '').toLowerCase() === q)
+    || (E.prendas.filter((x) => coincide(x, q)).length === 1 && E.prendas.find((x) => coincide(x, q)));
+  if (p) { elegirPrenda(p); e.target.value = ''; pintarVender(); }
+};
+
+function elegirPrenda(p) {
+  const vars = variantesDe(p);
+  if (vars.length <= 1) return anadir(p, vars[0] || '');
+  const st = stockDe(p.id), hay = tieneStock(p.id);
+  $('#var-titulo').textContent = p.nombre;
+  $('#var-opciones').innerHTML = vars.map((v) => `<button value="${esc(v)}" class="${hay && !(st[v] > 0) ? 'cero' : ''}">${esc(v)}${hay ? `<small>${st[v] || 0} uds.</small>` : ''}</button>`).join('');
+  const d = $('#dlg-variante');
+  d.onclose = () => { if (d.returnValue) anadir(p, d.returnValue); };
+  d.returnValue = ''; d.showModal();
+}
+function anadir(p, variante) {
+  const l = E.carrito.find((x) => x.prenda_id === p.id && x.variante === variante && !x.descuento);
+  if (l) l.cantidad++;
+  else E.carrito.push({ prenda_id: p.id, nombre: p.nombre, referencia: p.referencia || '', variante, cantidad: 1, precio: precioDe(p), descuento: 0 });
+  if (tieneStock(p.id) && (stockDe(p.id)[variante] || 0) <= 0) aviso('Ojo: según el inventario no queda stock de esta talla');
+  guardar('carrito', E.carrito); pintarCarrito();
+}
+const importeLinea = (l) => r2(l.precio * l.cantidad * (1 - (l.descuento || 0) / 100));
+function totales(lineas, descTotal) {
+  const bruto = r2(lineas.reduce((a, l) => a + importeLinea(l), 0));
+  const descuento = r2(bruto * (descTotal || 0) / 100);
+  return { bruto, descuento, total: r2(bruto - descuento) };
+}
+function pintarCarrito() {
+  $('#lineas').innerHTML = E.carrito.map((l, i) => `<div class="linea">
+    <div class="n" data-i="${i}">${esc(l.nombre)}<small>${esc([l.variante, l.referencia].filter(Boolean).join(' · '))} · ${euros(l.precio)}</small>
+      ${l.descuento ? `<span class="dto">−${l.descuento}%</span>` : ''}</div>
+    <div class="imp">${euros(importeLinea(l))}</div>
+    <div class="cant"><button data-i="${i}" data-d="-1">−</button><b>${l.cantidad}</b><button data-i="${i}" data-d="1">＋</button></div>
+  </div>`).join('');
+  $$('#lineas .cant button').forEach((b) => (b.onclick = () => {
+    const l = E.carrito[b.dataset.i]; l.cantidad += Number(b.dataset.d);
+    if (l.cantidad <= 0) E.carrito.splice(b.dataset.i, 1);
+    guardar('carrito', E.carrito); pintarCarrito();
+  }));
+  $$('#lineas .n').forEach((n) => (n.onclick = () => editarLinea(Number(n.dataset.i))));
+  $('#total').textContent = euros(totales(E.carrito, Number($('#desc-total').value)).total);
+}
+$('#desc-total').oninput = pintarCarrito;
+$('#vaciar').onclick = () => { if (E.carrito.length && confirm('¿Vaciar el ticket?')) { E.carrito = []; $('#desc-total').value = 0; guardar('carrito', []); pintarCarrito(); } };
+$('#libre').onclick = () => { const d = $('#dlg-libre'); $('#form-libre').reset(); d.returnValue = ''; d.showModal(); };
+$('#dlg-libre').onclose = () => {
+  if ($('#dlg-libre').returnValue !== 'ok') return;
+  const f = $('#form-libre');
+  E.carrito.push({ prenda_id: null, nombre: f.nombre.value.trim() || 'Artículo', referencia: '', variante: '', cantidad: 1, precio: r2(f.precio.value), descuento: 0 });
+  guardar('carrito', E.carrito); pintarCarrito();
+};
+function editarLinea(i) {
+  const l = E.carrito[i], f = $('#form-linea'), d = $('#dlg-linea');
+  $('#linea-titulo').textContent = l.nombre + (l.variante ? ' · ' + l.variante : '');
+  f.precio.value = l.precio; f.descuento.value = l.descuento || 0;
+  d.onclose = () => {
+    if (d.returnValue === 'quitar') E.carrito.splice(i, 1);
+    if (d.returnValue === 'ok') { l.precio = r2(f.precio.value); l.descuento = Math.min(100, Math.max(0, Number(f.descuento.value) || 0)); }
+    guardar('carrito', E.carrito); pintarCarrito();
+  };
+  d.returnValue = ''; d.showModal();
+}
+
+// Cobrar
+let metodo = 'efectivo';
+$('#cobrar').onclick = () => {
+  if (!E.carrito.length) return aviso('El ticket está vacío');
+  const { total } = totales(E.carrito, Number($('#desc-total').value));
+  $('#cobrar-total').textContent = euros(total);
+  elegirMetodo('efectivo');
+  $('#entregado').value = '';
+  const billetes = [...new Set([total, Math.ceil(total / 5) * 5, Math.ceil(total / 10) * 10, Math.ceil(total / 20) * 20, Math.ceil(total / 50) * 50, 100, 200])].filter((x) => x >= total).slice(0, 6);
+  $('#rapidos').innerHTML = billetes.map((b) => `<button type="button" data-v="${b}">${b === total ? 'Justo' : euros(b)}</button>`).join('');
+  $$('#rapidos button').forEach((b) => (b.onclick = () => { $('#entregado').value = b.dataset.v; calcularCambio(); }));
+  calcularCambio();
+  $('#imprimir-ok').checked = E.ticket.copias > 0;
+  const d = $('#dlg-cobrar'); d.returnValue = ''; d.showModal(); $('#entregado').focus();
+};
+function elegirMetodo(m) {
+  metodo = m;
+  $$('.metodos button').forEach((b) => b.classList.toggle('si', b.dataset.metodo === m));
+  $('#efectivo').classList.toggle('oculto', m !== 'efectivo');
+}
+$$('.metodos button').forEach((b) => (b.onclick = () => elegirMetodo(b.dataset.metodo)));
+function calcularCambio() {
+  const { total } = totales(E.carrito, Number($('#desc-total').value));
+  const ent = Number($('#entregado').value);
+  $('#cambio').textContent = euros(ent > total ? ent - total : 0);
+}
+$('#entregado').oninput = calcularCambio;
+$('#dlg-cobrar').onclose = async () => {
+  if ($('#dlg-cobrar').returnValue !== 'ok') return;
+  const descTotal = Number($('#desc-total').value) || 0;
+  const { total, descuento } = totales(E.carrito, descTotal);
+  const ent = metodo === 'efectivo' && $('#entregado').value !== '' ? r2($('#entregado').value) : null;
+  if (ent !== null && ent < total) { aviso('Lo entregado es menos que el total'); return $('#dlg-cobrar').showModal(); }
+  const anio = String(new Date().getFullYear());
+  E.contador[anio] = (E.contador[anio] || 0) + 1;
+  const venta = {
+    id: uuid(), numero: `${E.ticket.prefijo || 'T'}-${anio}-${String(E.contador[anio]).padStart(6, '0')}`,
+    fecha: new Date().toISOString(), lineas: E.carrito.map((l) => ({ ...l, importe: importeLinea(l) })),
+    total, descuento, descuento_pct: descTotal, metodo_pago: metodo, entregado: ent, cambio: ent !== null ? r2(ent - total) : null,
+    anulada: false, dispositivo: E.dispositivo,
+  };
+  const { descuento_pct, ...fila } = venta;
+  const cambios = [{ tabla: 'ventas', op: 'upsert', fila }];
+  for (const l of venta.lineas) if (l.prenda_id && tieneStockOConocida(l.prenda_id)) cambios.push(movimiento(l.prenda_id, l.variante, -l.cantidad, 'venta', venta.id));
+  if (E.ejemplo) { venta.prueba = true; venta.numero = 'PRUEBA'; E.contador[anio]--; cambios.length = 0; }
+  E.ventas.unshift({ ...venta, pendiente: !E.ejemplo });
+  await guardar('ventas', E.ventas); await guardar('contador', E.contador);
+  E.cola.push(...cambios);
+  const extra = [...new Set(venta.lineas.map((l) => l.prenda_id).filter(Boolean))].flatMap(revisarAgotado);
+  E.carrito = []; $('#desc-total').value = 0; await guardar('carrito', []);
+  await encolar(extra);
+  pintarVender();
+  if ($('#imprimir-ok').checked) imprimir(Array(Math.max(1, E.ticket.copias)).fill(htmlTicket(venta)));
+  aviso(`Venta ${venta.numero} guardada${venta.cambio ? ' · Cambio ' + euros(venta.cambio) : ''}`);
+};
+// Las prendas del catálogo siempre descuentan stock (si aún no tenían, queda en negativo y se ve).
+const tieneStockOConocida = (id) => !E.ejemplo && E.prendas.some((p) => p.id === id);
+const soloConCuenta = () => { if (!E.ejemplo) return false; aviso('Primero entra con la cuenta de la tienda (⚙️ Ajustes) para cargar tus prendas'); return true; };
+
+// ---------- TICKET ----------
+function aplicarPapel(t = E.ticket) {
+  // Ancho que de verdad imprime la térmica: 48 mm en papel de 58, 72 mm en papel de 80.
+  document.documentElement.style.setProperty('--papel', `${t.papel == 58 ? 48 : 72}mm`);
+  document.documentElement.style.setProperty('--letra', `${t.letra}px`);
+}
+function cabeceraTicket(t) {
+  return `${t.logo ? `<img src="${t.logo}" style="width:${t.logoAncho}%">` : ''}
+    ${t.titulo ? `<div class="tit">${esc(t.titulo)}</div>` : ''}
+    ${t.cabecera ? `<div class="pre">${esc(t.cabecera)}</div>` : ''}`;
+}
+function htmlTicket(v, t = E.ticket) {
+  const filas = v.lineas.map((l) => `<tr><td>${l.cantidad} x ${esc(l.nombre)}${l.variante ? ` <span class="sub">(${esc(l.variante)})</span>` : ''}
+      ${t.verReferencia && l.referencia ? `<div class="sub">Ref. ${esc(l.referencia)}</div>` : ''}
+      ${l.cantidad > 1 ? `<div class="sub">  ${euros(l.precio)} c/u</div>` : ''}
+      ${l.descuento ? `<div class="sub">  Descuento ${l.descuento}%</div>` : ''}</td>
+    <td class="d">${euros(l.importe ?? importeLinea(l))}</td></tr>`).join('');
+  const base = r2(v.total / (1 + IVA / 100)), iva = r2(v.total - base);
+  const metodo = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', bizum: 'Bizum' }[v.metodo_pago] || v.metodo_pago;
+  return `<div class="ticket">${cabeceraTicket(t)}<hr>
+    <div>Ticket nº ${esc(v.numero)}</div><div>Fecha: ${fechaLarga(v.fecha)}</div>
+    ${v.anulada ? '<div class="c grande">*** ANULADA ***</div>' : ''}${v.prueba ? '<div class="c grande">*** PRUEBA ***</div>' : ''}<hr>
+    <table>${filas}</table><hr>
+    <table>
+      ${v.descuento ? `<tr><td>Subtotal</td><td class="d">${euros(v.total + Number(v.descuento))}</td></tr><tr><td>Descuento</td><td class="d">−${euros(v.descuento)}</td></tr>` : ''}
+      <tr class="grande"><td>TOTAL</td><td class="d">${euros(v.total)}</td></tr>
+      ${t.desgloseIva ? `<tr class="sub"><td>Base imponible</td><td class="d">${euros(base)}</td></tr><tr class="sub"><td>IVA ${IVA}%</td><td class="d">${euros(iva)}</td></tr>` : '<tr class="sub"><td>IVA incluido</td><td></td></tr>'}
+      <tr><td>Pago: ${esc(metodo)}</td><td class="d">${v.entregado != null ? euros(v.entregado) : ''}</td></tr>
+      ${v.cambio ? `<tr><td>Cambio</td><td class="d">${euros(v.cambio)}</td></tr>` : ''}
+    </table><hr>
+    ${t.pie ? `<div class="pre">${esc(t.pie)}</div>` : ''}</div>`;
+}
+function imprimir(paginas) {
+  aplicarPapel();
+  $('#impresion').innerHTML = paginas.map((p, i) => `<div class="${i < paginas.length - 1 ? 'salto' : ''}">${p}</div>`).join('');
+  const imgs = $$('#impresion img');
+  Promise.all(imgs.map((i) => i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; }))).then(() => setTimeout(() => window.print(), 50));
+}
+
+// ---------- INVENTARIO ----------
+function pintarInventario() {
+  const q = $('#buscar-inv').value.trim().toLowerCase(), solo = $('#solo-stock').checked;
+  const lista = E.prendas.filter((p) => coincide(p, q) && (!solo || stockTotal(p.id) > 0));
+  let uds = 0, valor = 0;
+  for (const p of E.prendas) { const n = Math.max(0, stockTotal(p.id)); uds += n; valor += n * precioDe(p); }
+  $('#resumen-inv').textContent = `${E.prendas.length} prendas · ${uds} unidades en tienda · valor de venta ${euros(valor)}`;
+  $('#lista-inv').innerHTML = lista.map((p) => {
+    const st = stockDe(p.id), total = stockTotal(p.id), foto = urlFoto(p.fotos?.[0] || p.colores?.[0]?.fotos?.[0]);
+    const detalle = Object.entries(st).filter(([, n]) => n).map(([v, n]) => `${v || 'Única'}: ${n}`).join(' · ');
+    return `<button class="fila-inv" data-id="${p.id}">
+      <div class="foto" style="${foto ? `background-image:url('${esc(foto)}')` : ''}"></div>
+      <div><b>${esc(p.nombre)}</b><div class="vars">${esc(p.referencia || '')} ${p.visible === false ? '· oculta en la web' : ''} ${p.estado === 'vendido' ? '· Agotado en la web' : ''}</div>
+        <div class="vars">${esc(detalle || 'Sin stock apuntado')}</div></div>
+      <div>${euros(precioDe(p))}</div>
+      <div class="num ${total <= 0 ? 'cero' : ''}">${total}</div></button>`;
+  }).join('') || '<p class="nota">Nada por aquí.</p>';
+  $$('#lista-inv .fila-inv').forEach((b) => (b.onclick = () => editarStock(E.prendas.find((p) => p.id === b.dataset.id))));
+}
+$('#buscar-inv').oninput = pintarInventario;
+$('#solo-stock').onchange = pintarInventario;
+
+function editarStock(p) {
+  if (soloConCuenta()) return;
+  const st = stockDe(p.id), vars = variantesDe(p);
+  $('#stock-titulo').textContent = p.nombre;
+  $('#stock-variantes').innerHTML = vars.map((v) => `<div class="variante" data-v="${esc(v)}">
+    <span>${esc(v || 'Talla única')}</span><button type="button" data-d="-1">−</button>
+    <input type="number" value="${st[v] || 0}" data-antes="${st[v] || 0}"><button type="button" data-d="1">＋</button></div>`).join('');
+  $$('#stock-variantes .variante button').forEach((b) => (b.onclick = () => {
+    const i = $('input', b.parentElement); i.value = Number(i.value || 0) + Number(b.dataset.d);
+  }));
+  const d = $('#dlg-stock');
+  d.onclose = async () => {
+    if (d.returnValue !== 'ok') return;
+    const cambios = [];
+    for (const fila of $$('#stock-variantes .variante')) {
+      const i = $('input', fila), dif = Number(i.value || 0) - Number(i.dataset.antes);
+      if (dif) cambios.push(movimiento(p.id, fila.dataset.v, dif, dif > 0 ? 'entrada' : 'ajuste'));
+    }
+    if (!cambios.length) return;
+    E.cola.push(...cambios);
+    await encolar(revisarAgotado(p.id));
+    pintarInventario(); aviso('Stock guardado');
+  };
+  d.returnValue = ''; d.showModal();
+}
+
+$('#nueva-prenda').onclick = () => {
+  if (soloConCuenta()) return;
+  $('#form-prenda').reset();
+  $('#lista-cats').innerHTML = [...new Set(E.prendas.map((p) => p.categoria).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('');
+  const d = $('#dlg-prenda'); d.returnValue = ''; d.showModal();
+};
+$('#dlg-prenda').onclose = async () => {
+  if ($('#dlg-prenda').returnValue !== 'ok') return;
+  const f = $('#form-prenda'), lista = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
+  const p = {
+    id: uuid(), nombre: f.nombre.value.trim(), referencia: f.referencia.value.trim() || null, precio: r2(f.precio.value),
+    categoria: f.categoria.value.trim() || null, tallas: lista(f.tallas.value),
+    colores: lista(f.colores.value).map((nombre) => ({ nombre, fotos: [] })), visible: false, estado: 'disponible',
+  };
+  E.prendas.unshift(p);
+  await encolar([{ tabla: 'prendas', op: 'upsert', fila: p }]);
+  pintarInventario(); editarStock(p);
+};
+
+// ---------- VENTAS ----------
+$('#dia').value = hoy();
+$('#dia').onchange = pintarVentas;
+const moverDia = (n) => { const d = new Date($('#dia').value + 'T12:00'); d.setDate(d.getDate() + n); $('#dia').value = hoy(d); pintarVentas(); };
+$('#dia-ant').onclick = () => moverDia(-1);
+$('#dia-sig').onclick = () => moverDia(1);
+const ventasDelDia = () => E.ventas.filter((v) => hoy(new Date(v.fecha)) === $('#dia').value);
+function resumen(ventas) {
+  const r = { total: 0, efectivo: 0, tarjeta: 0, bizum: 0, tickets: 0, prendas: 0 };
+  for (const v of ventas) if (!v.anulada) {
+    r.total += v.total; r[v.metodo_pago] = (r[v.metodo_pago] || 0) + v.total; r.tickets++;
+    r.prendas += v.lineas.reduce((a, l) => a + l.cantidad, 0);
+  }
+  return r;
+}
+function pintarVentas() {
+  const vs = ventasDelDia(), r = resumen(vs);
+  $('#resumen-dia').innerHTML = `<div><span>Total</span><b>${euros(r.total)}</b></div>
+    <div><span>Efectivo</span><b>${euros(r.efectivo)}</b></div><div><span>Tarjeta</span><b>${euros(r.tarjeta)}</b></div>
+    <div><span>Bizum</span><b>${euros(r.bizum)}</b></div><div><span>Tickets · prendas</span><b>${r.tickets} · ${r.prendas}</b></div>`;
+  $('#lista-ventas').innerHTML = vs.map((v) => `<button class="fila-venta ${v.anulada ? 'anulada' : ''}" data-id="${v.id}">
+    <b>${hora(v.fecha)}</b>
+    <div>${esc(v.numero)} ${v.pendiente ? '<span class="pendiente">sin subir</span>' : ''}<div class="nota">${esc(v.lineas.map((l) => l.nombre).join(', '))}</div></div>
+    <span>${esc(v.metodo_pago)}</span><span class="imp">${euros(v.total)}</span></button>`).join('') || '<p class="nota">No hay ventas este día.</p>';
+  $$('#lista-ventas .fila-venta').forEach((b) => (b.onclick = () => verVenta(E.ventas.find((v) => v.id === b.dataset.id))));
+}
+function verVenta(v) {
+  aplicarPapel();
+  $('#venta-ticket').innerHTML = htmlTicket(v);
+  $('#reimprimir').onclick = () => imprimir([htmlTicket(v)]);
+  $('#anular').classList.toggle('oculto', v.anulada);
+  $('#anular').onclick = async () => {
+    if (!confirm(`¿Anular la venta ${v.numero} de ${euros(v.total)}? Las prendas vuelven al stock.`)) return;
+    v.anulada = true;
+    const { pendiente, descuento_pct, ...fila } = v;
+    const cambios = [{ tabla: 'ventas', op: 'upsert', fila }];
+    for (const l of v.lineas) if (l.prenda_id && tieneStockOConocida(l.prenda_id)) cambios.push(movimiento(l.prenda_id, l.variante, l.cantidad, 'anulacion', v.id));
+    E.cola.push(...cambios);
+    await guardar('ventas', E.ventas);
+    await encolar([...new Set(v.lineas.map((l) => l.prenda_id).filter(Boolean))].flatMap(revisarAgotado));
+    $('#dlg-venta').close(); pintarVentas(); aviso('Venta anulada');
+  };
+  $('#dlg-venta').showModal();
+}
+$('#cierre').onclick = () => {
+  const vs = ventasDelDia(), r = resumen(vs), t = E.ticket;
+  const anuladas = vs.filter((v) => v.anulada);
+  imprimir([`<div class="ticket">${cabeceraTicket(t)}<hr>
+    <div class="c grande">CIERRE DE CAJA</div><div class="c">${new Date($('#dia').value + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div><hr>
+    <table><tr><td>Tickets</td><td class="d">${r.tickets}</td></tr><tr><td>Prendas vendidas</td><td class="d">${r.prendas}</td></tr>
+    <tr><td>Efectivo</td><td class="d">${euros(r.efectivo)}</td></tr><tr><td>Tarjeta</td><td class="d">${euros(r.tarjeta)}</td></tr>
+    <tr><td>Bizum</td><td class="d">${euros(r.bizum)}</td></tr>
+    ${anuladas.length ? `<tr><td>Anuladas</td><td class="d">${anuladas.length}</td></tr>` : ''}</table><hr>
+    <table><tr class="grande"><td>TOTAL</td><td class="d">${euros(r.total)}</td></tr>
+    <tr class="sub"><td>Base imponible</td><td class="d">${euros(r.total / (1 + IVA / 100))}</td></tr>
+    <tr class="sub"><td>IVA ${IVA}%</td><td class="d">${euros(r.total - r.total / (1 + IVA / 100))}</td></tr></table><hr>
+    <div class="c sub">Impreso ${fechaLarga(new Date())}</div></div>`]);
+};
+
+// ---------- AJUSTES ----------
+const formT = $('#form-ticket');
+function pintarAjustes() {
+  const t = E.ticket;
+  for (const el of formT.elements) if (el.name && el.name in t) {
+    if (el.type === 'checkbox') el.checked = !!t[el.name]; else el.value = t[el.name];
+  }
+  pintarPrevia(); pintarCuenta();
+}
+function pintarPrevia() {
+  aplicarPapel();
+  $('#previa').innerHTML = htmlTicket(ventaEjemplo());
+}
+const ventaEjemplo = () => ({
+  numero: `${E.ticket.prefijo || 'T'}-${new Date().getFullYear()}-000123`, fecha: new Date().toISOString(),
+  lineas: [{ nombre: 'Vestido largo de muselina', referencia: '2701E', variante: '40 · Aceite', cantidad: 1, precio: 139.9, descuento: 0 },
+    { nombre: 'Cinturón', referencia: '', variante: '', cantidad: 2, precio: 15, descuento: 10 }],
+  total: 166.9, descuento: 0, metodo_pago: 'efectivo', entregado: 200, cambio: 33.1,
+});
+formT.oninput = async (e) => {
+  const el = e.target; if (!el.name) return;
+  E.ticket[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'number' || el.type === 'range' || el.tagName === 'SELECT' ? Number(el.value) : el.value;
+  await guardar('ticket', E.ticket); pintarPrevia();
+};
+$('#logo-archivo').onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = async () => {
+    // Se reduce y se pasa a blanco y negro para que la térmica lo imprima nítido.
+    const ancho = Math.min(576, img.width), alto = Math.round(img.height * ancho / img.width);
+    const c = Object.assign(document.createElement('canvas'), { width: ancho, height: alto }), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, ancho, alto); x.drawImage(img, 0, 0, ancho, alto);
+    const d = x.getImageData(0, 0, ancho, alto);
+    for (let i = 0; i < d.data.length; i += 4) { const g = d.data[i] * .3 + d.data[i + 1] * .59 + d.data[i + 2] * .11; d.data[i] = d.data[i + 1] = d.data[i + 2] = g; }
+    x.putImageData(d, 0, 0);
+    E.ticket.logo = c.toDataURL('image/png'); await guardar('ticket', E.ticket); pintarPrevia(); URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+};
+$('#quitar-logo').onclick = async () => { E.ticket.logo = ''; $('#logo-archivo').value = ''; await guardar('ticket', E.ticket); pintarPrevia(); };
+$('#restaurar').onclick = async () => { if (!confirm('¿Volver al diseño inicial del ticket?')) return; E.ticket = { ...TICKET_INICIAL }; await guardar('ticket', E.ticket); pintarAjustes(); };
+$('#probar').onclick = () => imprimir([htmlTicket(ventaEjemplo())]);
+
+function pintarCuenta() {
+  if (!$('#cuenta')) return;
+  $('#form-login').classList.toggle('oculto', !!sesionActiva);
+  $('#cuenta').innerHTML = sesionActiva
+    ? `<p>Conectada como <b>${esc(sesionActiva.user.email)}</b>.</p>
+       <p class="nota">${E.ultimaSync ? 'Última sincronización: ' + fechaLarga(E.ultimaSync) : ''} ${E.cola.length ? `· ${E.cola.length} cambios por subir` : ''}</p>
+       ${E.errorSync ? `<p class="nota" style="color:var(--rojo)">Último error: ${esc(E.errorSync)}</p>` : ''}
+       <div class="fila"><button class="prim" id="sync-ya">Sincronizar ahora</button><button class="sec" id="salir">Salir</button></div>`
+    : '';
+  if (sesionActiva) {
+    $('#sync-ya').onclick = sincronizar;
+    $('#salir').onclick = async () => { if (E.cola.length && !confirm('Hay cambios sin subir. Se quedarán en el portátil hasta que vuelvas a entrar. ¿Salir?')) return; await sb.auth.signOut(); };
+  }
+  pintarEstado();
+}
+$('#form-login').onsubmit = async (e) => {
+  e.preventDefault();
+  const msg = $('#login-msg'); msg.textContent = 'Enviando…';
+  const { error } = await sb.auth.signInWithOtp({ email: $('#email').value.trim(), options: { emailRedirectTo: location.href.split('#')[0].split('?')[0], shouldCreateUser: false } });
+  msg.textContent = error ? 'No se pudo enviar: ' + error.message : 'Listo. Abre el correo en este portátil y pulsa el enlace.';
+};
+$('#exportar').onclick = () => {
+  const datos = { exportado: new Date().toISOString(), ventas: E.ventas, stock: Object.fromEntries(E.prendas.map((p) => [p.referencia || p.nombre, stockDe(p.id)])), pendientes: E.cola };
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(datos, null, 1)], { type: 'application/json' })), download: `caja-jaqueline-${hoy()}.json` });
+  a.click();
+};
+
+// ---------- Arranque ----------
+(async () => {
+  [E.prendas, E.stockServ, E.ventas, E.cola, E.contador, E.ticket, E.carrito, E.ultimaSync, E.dispositivo] = await Promise.all([
+    leer('prendas', []), leer('stockServ', {}), leer('ventas', []), leer('cola', []), leer('contador', {}),
+    leer('ticket', null), leer('carrito', []), leer('ultimaSync', null), leer('dispositivo', ''),
+  ]);
+  E.ticket = { ...TICKET_INICIAL, ...(E.ticket || {}) };
+  if (!E.dispositivo) { E.dispositivo = 'caja-' + uuid().slice(0, 6); guardar('dispositivo', E.dispositivo); }
+  // Sin internet y sin datos todavía: enseña el catálogo de ejemplo de la web para poder probar.
+  if (!E.prendas.length) {
+    try { E.prendas = (await (await fetch('../data/catalogo.json?v=10')).json()).map((p, i) => ({ ...p, id: p.id || 'ejemplo-' + i })); E.ejemplo = true; } catch {}
+  }
+  const { data } = await sb.auth.getSession(); sesionActiva = data.session;
+  irA('vender');
+  if (sesionActiva) sincronizar();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+})();

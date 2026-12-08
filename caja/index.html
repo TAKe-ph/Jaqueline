@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caja · Jaque_line</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1C1B1B">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="caja.css?v=1">
+<script src="vendor/supabase.js"></script>
+<script type="module" src="app.js?v=1"></script>
+</head>
+<body>
+
+<header class="barra">
+  <span class="marca">Jaque_line <small>Caja</small></span>
+  <nav>
+    <button data-vista="vender" class="si">🛍️ Vender</button>
+    <button data-vista="inventario">📦 Inventario</button>
+    <button data-vista="ventas">🧾 Ventas</button>
+    <button data-vista="ajustes">⚙️ Ajustes</button>
+  </nav>
+  <button id="estado-sync" class="estado" title="Sincronizar ahora">…</button>
+</header>
+
+<!-- ===== VENDER ===== -->
+<main id="vender" class="vista">
+  <section class="catalogo">
+    <div class="buscador">
+      <input id="buscar" type="search" placeholder="Buscar por nombre o referencia (o pasa el lector)…" autocomplete="off">
+      <button id="libre" class="sec">＋ Artículo libre</button>
+    </div>
+    <div id="cats" class="chips"></div>
+    <div id="rejilla" class="rejilla"></div>
+  </section>
+  <aside class="carrito">
+    <h2>Ticket</h2>
+    <div id="lineas" class="lineas"></div>
+    <div class="pie-carrito">
+      <label class="desc">Descuento al total <input id="desc-total" type="number" min="0" max="100" step="1" value="0"> %</label>
+      <div class="total"><span>Total</span><b id="total">0,00 €</b></div>
+      <div class="botones-carrito">
+        <button id="vaciar" class="sec">Vaciar</button>
+        <button id="cobrar" class="prim">Cobrar</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ===== INVENTARIO ===== -->
+<main id="inventario" class="vista oculto">
+  <div class="cabecera-vista">
+    <input id="buscar-inv" type="search" placeholder="Buscar prenda…">
+    <label class="check"><input id="solo-stock" type="checkbox"> Solo con stock</label>
+    <button id="nueva-prenda" class="prim">＋ Nueva prenda</button>
+  </div>
+  <p id="resumen-inv" class="nota"></p>
+  <div id="lista-inv" class="lista"></div>
+</main>
+
+<!-- ===== VENTAS ===== -->
+<main id="ventas" class="vista oculto">
+  <div class="cabecera-vista">
+    <button id="dia-ant" class="sec">◀</button>
+    <input id="dia" type="date">
+    <button id="dia-sig" class="sec">▶</button>
+    <button id="cierre" class="prim">🖨️ Imprimir cierre del día</button>
+  </div>
+  <div id="resumen-dia" class="tarjetas"></div>
+  <div id="lista-ventas" class="lista"></div>
+</main>
+
+<!-- ===== AJUSTES ===== -->
+<main id="ajustes" class="vista oculto">
+  <div class="ajustes">
+    <form id="form-ticket" class="bloque">
+      <h2>Diseño del ticket</h2>
+      <label>Logo <small>(imagen en blanco y negro queda mejor)</small>
+        <input type="file" id="logo-archivo" accept="image/*"></label>
+      <div class="fila">
+        <label>Tamaño del logo <input name="logoAncho" type="range" min="20" max="100" step="5"></label>
+        <button type="button" id="quitar-logo" class="sec">Quitar logo</button>
+      </div>
+      <label>Nombre de la tienda <input name="titulo"></label>
+      <label>Cabecera <small>(razón social, NIF, dirección, teléfono…)</small><textarea name="cabecera" rows="5"></textarea></label>
+      <label>Pie del ticket<textarea name="pie" rows="4"></textarea></label>
+      <div class="fila">
+        <label>Ancho del papel
+          <select name="papel"><option value="58">58 mm (la de la tienda)</option><option value="80">80 mm</option></select></label>
+        <label>Tamaño de letra <input name="letra" type="number" min="9" max="16"></label>
+      </div>
+      <div class="fila">
+        <label>Prefijo del nº de ticket <input name="prefijo"></label>
+        <label>Copias al cobrar <input name="copias" type="number" min="0" max="3"></label>
+      </div>
+      <label class="check"><input name="desgloseIva" type="checkbox"> Mostrar desglose de IVA</label>
+      <label class="check"><input name="verReferencia" type="checkbox"> Mostrar la referencia de cada prenda</label>
+      <label class="check"><input name="agotarWeb" type="checkbox"> Poner «Agotado» en la web cuando se acabe el stock</label>
+      <div class="fila">
+        <button type="button" id="probar" class="sec">🖨️ Imprimir prueba</button>
+        <button type="button" id="restaurar" class="sec">Volver al diseño inicial</button>
+      </div>
+    </form>
+    <div class="bloque">
+      <h2>Vista previa</h2>
+      <div class="papel-previa"><div id="previa"></div></div>
+    </div>
+    <div class="bloque">
+      <h2>Cuenta de la tienda</h2>
+      <div id="cuenta"></div>
+      <form id="form-login" class="oculto">
+        <p class="nota">Entra una vez con el correo de la tienda para que las ventas y el stock se guarden también en la web. Sin internet la caja funciona igual y lo sube después.</p>
+        <label>Correo <input id="email" type="email" value="ch.jacqueline.store@gmail.com"></label>
+        <button class="prim">Enviarme el enlace para entrar</button>
+        <p id="login-msg" class="nota"></p>
+      </form>
+      <h2>Copia de seguridad</h2>
+      <p class="nota">Descarga todas las ventas y el stock guardados en este portátil.</p>
+      <button id="exportar" class="sec">⬇️ Descargar copia</button>
+    </div>
+  </div>
+</main>
+
+<!-- ===== DIÁLOGOS ===== -->
+<dialog id="dlg-variante"><form method="dialog">
+  <h2 id="var-titulo"></h2>
+  <div id="var-opciones" class="opciones"></div>
+  <button value="" class="sec ancho">Cancelar</button>
+</form></dialog>
+
+<dialog id="dlg-libre"><form method="dialog" id="form-libre">
+  <h2>Artículo libre</h2>
+  <label>Concepto <input name="nombre" required value="Artículo"></label>
+  <label>Precio (€) <input name="precio" type="number" step="0.01" min="0" required></label>
+  <div class="fila"><button value="" formnovalidate class="sec">Cancelar</button><button value="ok" class="prim">Añadir</button></div>
+</form></dialog>
+
+<dialog id="dlg-linea"><form method="dialog" id="form-linea">
+  <h2 id="linea-titulo"></h2>
+  <label>Precio unidad (€) <input name="precio" type="number" step="0.01" min="0"></label>
+  <label>Descuento (%) <input name="descuento" type="number" step="1" min="0" max="100"></label>
+  <div class="fila"><button value="quitar" class="sec rojo">Quitar del ticket</button><button value="ok" class="prim">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlg-cobrar"><form method="dialog" id="form-cobrar">
+  <h2>Cobrar <b id="cobrar-total"></b></h2>
+  <div class="metodos">
+    <button type="button" data-metodo="efectivo" class="si">💶 Efectivo</button>
+    <button type="button" data-metodo="tarjeta">💳 Tarjeta</button>
+    <button type="button" data-metodo="bizum">📱 Bizum</button>
+  </div>
+  <div id="efectivo">
+    <label>Entregado (€) <input id="entregado" type="number" step="0.01" min="0"></label>
+    <div id="rapidos" class="chips"></div>
+    <p class="cambio">Cambio: <b id="cambio">0,00 €</b></p>
+  </div>
+  <label class="check"><input id="imprimir-ok" type="checkbox" checked> Imprimir ticket</label>
+  <div class="fila"><button value="" formnovalidate class="sec">Volver</button><button value="ok" class="prim grande">✔ OK</button></div>
+</form></dialog>
+
+<dialog id="dlg-venta"><form method="dialog">
+  <div class="papel-previa"><div id="venta-ticket"></div></div>
+  <div class="fila tres">
+    <button type="button" id="reimprimir" class="sec">🖨️ Reimprimir</button>
+    <button type="button" id="anular" class="sec rojo">Anular venta</button>
+    <button value="" class="prim">Cerrar</button>
+  </div>
+</form></dialog>
+
+<dialog id="dlg-stock"><form method="dialog" id="form-stock">
+  <h2 id="stock-titulo"></h2>
+  <p class="nota">Escribe cuántas unidades hay ahora de cada talla/color, o usa − y ＋.</p>
+  <div id="stock-variantes" class="variantes"></div>
+  <div class="fila"><button value="" formnovalidate class="sec">Cancelar</button><button value="ok" class="prim">Guardar stock</button></div>
+</form></dialog>
+
+<dialog id="dlg-prenda"><form method="dialog" id="form-prenda">
+  <h2>Nueva prenda</h2>
+  <p class="nota">Se guarda oculta en la web; añádele fotos y publícala desde el panel cuando quieras.</p>
+  <label>Nombre <input name="nombre" required></label>
+  <div class="fila">
+    <label>Referencia <input name="referencia"></label>
+    <label>Precio (€) <input name="precio" type="number" step="0.01" min="0" required></label>
+  </div>
+  <label>Tipo <input name="categoria" list="lista-cats"></label>
+  <label>Tallas <small>(separadas por comas, vacío = talla única)</small><input name="tallas" placeholder="S, M, L"></label>
+  <label>Colores <small>(separados por comas, opcional)</small><input name="colores" placeholder="Negro, Beige"></label>
+  <datalist id="lista-cats"></datalist>
+  <div class="fila"><button value="" formnovalidate class="sec">Cancelar</button><button value="ok" class="prim">Crear</button></div>
+</form></dialog>
+
+<div id="aviso" class="aviso oculto"></div>
+<div id="impresion"></div>
+</body>
+</html>

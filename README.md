@@ -13,6 +13,19 @@ Mientras `js/config.js` no tenga los datos de Supabase, la web enseña prendas d
 3. Cuando se vende algo, pulsa **Vendido** en la lista. Aparece como «Agotado» al final del catálogo.
 4. Para tenerlo como app: en el móvil, menú del navegador → **Añadir a pantalla de inicio**.
 
+## Caja registradora (`caja/`)
+Una caja para el portátil de la tienda: vender, inventario por talla y color, ventas del día, cierre de caja y ticket en la impresora térmica (Z58B, papel de 58 mm).
+Funciona **sin internet**: todo se guarda en el portátil y se sube solo a Supabase cuando vuelve la conexión.
+
+**Ponerla en marcha (una vez):**
+1. En Supabase → **SQL Editor** pega `supabase/caja.sql` → **Run**.
+2. Instala la impresora en Windows con su driver (suele llamarse *POS-58*) y ponla como **impresora predeterminada**.
+3. En el portátil, con internet, descarga `caja/crear-acceso-directo.bat` y ábrelo: crea el icono **Caja Jaque_line** en el escritorio.
+4. Abre la caja → **⚙️ Ajustes** → **Enviarme el enlace** → abre el correo en ese portátil y pulsa el enlace. Desde ahí ya abre sin internet.
+5. En **⚙️ Ajustes** se cambia el logo, los textos, el NIF y el tamaño del ticket, con vista previa.
+
+Si al cobrar sale la ventana de imprimir, es que el navegador ya estaba abierto: pulsa **Imprimir**, o cierra el navegador y abre la caja desde el icono.
+
 ## Puesta en marcha (una sola vez)
 
 ### 1. Supabase
@@ -40,4 +53,6 @@ js/db.js            lee y guarda en Supabase (y prendas de ejemplo)
 js/catalogo.js      lógica del catálogo
 js/admin.js         lógica del panel
 supabase/schema.sql tablas, fotos y seguridad
+supabase/caja.sql   ventas y stock de la caja
+caja/               la caja registradora
 ```

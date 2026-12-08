@@ -1,4 +1,4 @@
-# Jaque_line · Woman collection
+# Jaque_line · Women collection
 
 Web de la tienda Jaque_line (Carrer del Cardenal Tedeschini 15, Barcelona): catálogo de vestidos, jeans y complementos, y un panel para que la tienda suba las prendas desde el móvil.
 

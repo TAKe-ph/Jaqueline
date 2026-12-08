@@ -1,6 +1,6 @@
 // Caja registradora de Jaque_line.
 // Todo se guarda primero en este portátil (funciona sin internet) y se sube a Supabase cuando hay conexión.
-import { SUPABASE_URL, SUPABASE_KEY, IVA, NOMBRE_TIENDA, DIRECCION, INSTAGRAM, WHATSAPP } from '../js/config.js?v=10';
+import { SUPABASE_URL, SUPABASE_KEY, IVA, RECARGO_EQUIVALENCIA, NOMBRE_TIENDA, DIRECCION, INSTAGRAM, WHATSAPP } from '../js/config.js?v=10';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -55,7 +55,7 @@ const TICKET_INICIAL = {
   cabecera: ['Women collection', DIRECCION, 'NIF: ', WHATSAPP ? 'Tel. ' + WHATSAPP.replace(/^34/, '') : '', INSTAGRAM ? 'Instagram @' + INSTAGRAM : ''].filter((x) => x !== '').join('\n'),
   pie: '¡Gracias por tu compra!\nCambios en 15 días con este ticket.\nNo se devuelve dinero.',
   papel: 58, anchoImpresion: 44, margenIzq: 3, letra: 11, prefijo: 'T', copias: 1,
-  version: 4, negrita: true, desgloseIva: true, verReferencia: true, agotarWeb: true,
+  version: 4, negrita: true, multiplicadores: '1,15 1,25 1,5 2 2,5', desgloseIva: true, verReferencia: true, agotarWeb: true,
 };
 
 // ---------- Supabase ----------
@@ -255,11 +255,41 @@ function pintarCarrito() {
 }
 $('#desc-total').oninput = pintarCarrito;
 $('#vaciar').onclick = () => { if (E.carrito.length && confirm('¿Vaciar el ticket?')) { E.carrito = []; $('#desc-total').value = 0; guardar('carrito', []); pintarCarrito(); } };
+// Calculadora: coste (+ IVA y recargo de equivalencia) × multiplicador = precio de venta.
+const numero = (s) => Number(String(s).replace(',', '.'));
+const multiplicadores = () => String(E.ticket.multiplicadores || '').split(/[\s;]+/).map(numero).filter((x) => x > 0);
+let multElegido = null;
+function costeTotal() {
+  const f = $('#form-libre'), c = numero(f.coste.value) || 0;
+  return f.conImpuestos.checked ? r2(c * (1 + (IVA + RECARGO_EQUIVALENCIA) / 100)) : r2(c);
+}
+function pintarCalc() {
+  const f = $('#form-libre'), ct = costeTotal(), precio = numero(f.precio.value) || 0;
+  $('#mults').innerHTML = multiplicadores().map((m) => `<button type="button" data-m="${m}" class="${m === multElegido ? 'si' : ''}">×${String(m).replace('.', ',')}${ct ? `<small> ${euros(ct * m)}</small>` : ''}</button>`).join('')
+    + `<label class="mult-libre">× <input id="mult-libre" type="text" inputmode="decimal" placeholder="otro" value="${multElegido && !multiplicadores().includes(multElegido) ? String(multElegido).replace('.', ',') : ''}"></label>`;
+  $$('#mults button').forEach((b) => (b.onclick = () => aplicarMult(Number(b.dataset.m))));
+  const libre = $('#mult-libre');
+  libre.oninput = () => { const m = numero(libre.value); if (m > 0) { multElegido = m; f.precio.value = r2(costeTotal() * m); infoCalc(); } };
+  infoCalc();
+}
+function infoCalc() {
+  const f = $('#form-libre'), ct = costeTotal(), precio = numero(f.precio.value) || 0;
+  $('#calc-info').innerHTML = !ct ? 'Escribe lo que te costó para calcular el precio, o pon el precio directamente.'
+    : `Coste${f.conImpuestos.checked ? ` con IVA ${IVA}% + RE ${String(RECARGO_EQUIVALENCIA).replace('.', ',')}%` : ''}: <b>${euros(ct)}</b>`
+      + (precio ? ` · Ganas <b>${euros(precio - ct)}</b> (×${(precio / ct).toFixed(2).replace('.', ',')})` : '');
+}
+function aplicarMult(m) { multElegido = m; $('#form-libre').precio.value = r2(costeTotal() * m); pintarCalc(); }
+$('#form-libre').coste.oninput = $('#form-libre').conImpuestos.onchange = () => {
+  if (multElegido && costeTotal()) $('#form-libre').precio.value = r2(costeTotal() * multElegido);
+  pintarCalc();
+};
+$('#form-libre').precio.oninput = infoCalc;
+
 function pedirPrecio(nombre = 'Artículo', icono = '') {
   const d = $('#dlg-libre'), f = $('#form-libre');
-  f.reset(); f.nombre.value = nombre;
+  f.reset(); f.nombre.value = nombre; multElegido = null; pintarCalc();
   $('#libre-titulo').textContent = icono ? `${icono} ${nombre}` : 'Artículo libre';
-  d.returnValue = ''; d.showModal(); f.precio.focus();
+  d.returnValue = ''; d.showModal(); f.coste.focus();
 }
 $('#libre').onclick = () => pedirPrecio();
 
@@ -289,7 +319,7 @@ $('#nuevo-rapido').onclick = () => { E.rapidos.push({ icono: '🛍️', nombre: 
 $('#dlg-libre').onclose = () => {
   if ($('#dlg-libre').returnValue !== 'ok') return;
   const f = $('#form-libre');
-  E.carrito.push({ prenda_id: null, nombre: f.nombre.value.trim() || 'Artículo', referencia: '', variante: '', cantidad: Math.max(1, Number(f.cantidad.value) || 1), precio: r2(f.precio.value), descuento: 0 });
+  E.carrito.push({ prenda_id: null, nombre: f.nombre.value.trim() || 'Artículo', referencia: '', variante: '', cantidad: Math.max(1, Number(f.cantidad.value) || 1), precio: r2(f.precio.value), descuento: 0, ...(costeTotal() ? { coste: costeTotal() } : {}) });
   guardar('carrito', E.carrito); pintarCarrito();
 };
 function editarLinea(i) {

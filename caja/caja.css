@@ -89,6 +89,16 @@ label.check input { width: 20px; height: 20px; margin: 0; }
 .rapido-ed .ico { text-align: center; font-size: 20px; padding: 6px; }
 .rapido-ed button { border: 1px solid #D6CCC8; background: #fff; }
 .precio-grande { font-size: 26px !important; }
+.calc { background: var(--fondo); border: 1px solid var(--linea); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+.calc .fila { align-items: center; }
+.calc .check { margin: 8px 0 0; }
+#mults { align-items: center; }
+#mults button { padding: 8px 12px; font-weight: 600; }
+#mults button small { font-weight: 400; color: var(--gris); }
+#mults button.si small { color: #ddd; }
+.mult-libre { display: flex; align-items: center; gap: 4px; margin: 0; color: var(--negro); font-size: 15px; }
+.mult-libre input { width: 70px; margin: 0; padding: 7px; }
+#calc-info { margin: 8px 0 0; }
 
 /* Listas */
 .cabecera-vista { display: flex; gap: 10px; align-items: center; padding: 14px 16px 6px; flex-wrap: wrap; }

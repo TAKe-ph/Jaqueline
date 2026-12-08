@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#1C1B1B">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="caja.css?v=14">
+<link rel="stylesheet" href="caja.css?v=15">
 <script src="vendor/supabase.js"></script>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </head>
 <body>
 
@@ -200,9 +200,10 @@
       <button type="button">1</button><button type="button">2</button><button type="button">3</button>
       <button type="button">,</button><button type="button">0</button><button type="button" data-t="borrar">⌫</button>
       <button type="button" data-t="limpiar" class="ancho3">Borrar todo</button>
+      <button value="ok" class="prim ok-teclado">✔ Añadir al ticket</button>
     </div>
   </div>
-  <div class="fila"><button value="" formnovalidate class="sec">Cancelar</button><button value="ok" class="prim">Añadir al ticket</button></div>
+  <div class="fila"><button value="" formnovalidate class="sec empezar">↩ Empezar de nuevo</button></div>
 </form></dialog>
 
 <dialog id="dlg-linea" class="dlg-ancho"><form method="dialog" id="form-linea">
@@ -223,9 +224,10 @@
       <button type="button">1</button><button type="button">2</button><button type="button">3</button>
       <button type="button">,</button><button type="button">0</button><button type="button" data-t="borrar">⌫</button>
       <button type="button" data-t="limpiar" class="ancho3">Borrar todo</button>
+      <button value="ok" class="prim ok-teclado">✔ Guardar</button>
     </div>
   </div>
-  <div class="fila"><button value="quitar" class="sec rojo">Quitar del ticket</button><button value="ok" class="prim">Guardar</button></div>
+  <div class="fila"><button value="quitar" class="sec rojo">Quitar del ticket</button></div>
 </form></dialog>
 
 <dialog id="dlg-cobrar"><form method="dialog" id="form-cobrar">

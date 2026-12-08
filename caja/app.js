@@ -304,7 +304,7 @@ const fmt = (n) => String(r2(n)).replace('.', ',');
 for (const form of [$('#form-libre'), $('#form-linea'), $('#form-reserva')]) {
   form.objetivo = form.precio;
   form.addEventListener('focusin', (e) => { if (e.target.matches('input[inputmode]')) form.objetivo = e.target; });
-  $$('.teclado button', form).forEach((b) => {
+  $$('.teclado button[type=button]', form).forEach((b) => {
     b.onmousedown = (e) => e.preventDefault(); // que el cursor no salga del recuadro
     b.onclick = () => {
       const inp = form.objetivo, t = b.dataset.t;

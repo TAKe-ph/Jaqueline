@@ -132,6 +132,18 @@ label.check input { width: 20px; height: 20px; margin: 0; }
 .fila-cierre { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--linea); padding: 12px; border-radius: 10px; text-align: left; }
 .fila-cierre span:first-child::first-letter { text-transform: uppercase; }
 
+.reserva { background: #fff; border: 1px solid var(--linea); border-left: 4px solid var(--malva); border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; }
+.reserva.recogida { border-left-color: var(--verde); opacity: .8; }
+.reserva.cancelada { border-left-color: #bbb; opacity: .6; }
+.r-cab { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 16px; }
+.r-cab a { color: var(--malva); }
+.r-prod { font-size: 15px; }
+.r-dinero { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+.r-dinero .falta b { font-size: 18px; }
+.r-botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.r-botones button { padding: 9px 14px; }
+.etiqueta { font-size: 12px; background: var(--fondo); border: 1px solid var(--linea); padding: 1px 8px; border-radius: 99px; }
+
 /* Listas */
 .cabecera-vista { display: flex; gap: 10px; align-items: center; padding: 14px 16px 6px; flex-wrap: wrap; }
 .cabecera-vista input[type=search] { flex: 1; min-width: 200px; }

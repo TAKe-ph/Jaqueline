@@ -145,6 +145,7 @@ async function sincronizar() {
       if (m) E.contador[m[1]] = Math.max(E.contador[m[1]] || 0, Number(m[2]));
     }
     await Promise.all([guardar('prendas', E.prendas), guardar('stockServ', E.stockServ), guardar('ventas', E.ventas), guardar('contador', E.contador)]);
+    await sincronizarReservas();
     E.ultimaSync = new Date(); await guardar('ultimaSync', E.ultimaSync);
     E.errorSync = '';
   } catch (e) {
@@ -179,7 +180,7 @@ $$('.barra nav button').forEach((b) => (b.onclick = () => irA(b.dataset.vista)))
 const vistaActual = () => $('.barra nav button.si').dataset.vista;
 function pintarTodo() {
   pintarEstado();
-  ({ vender: pintarVender, inventario: pintarInventario, ventas: pintarVentas, ajustes: pintarAjustes })[vistaActual()]();
+  ({ vender: pintarVender, inventario: pintarInventario, ventas: pintarVentas, reservas: pintarReservas, ajustes: pintarAjustes })[vistaActual()]();
 }
 
 // ---------- VENDER ----------
@@ -287,7 +288,7 @@ $('#form-libre').precio.oninput = () => { infoCalc(); pintarDescuentos($('#form-
 
 // ---------- Teclado numérico en pantalla (para usar con el ratón) y descuentos rápidos ----------
 const fmt = (n) => String(r2(n)).replace('.', ',');
-for (const form of [$('#form-libre'), $('#form-linea')]) {
+for (const form of [$('#form-libre'), $('#form-linea'), $('#form-reserva')]) {
   form.objetivo = form.precio;
   form.addEventListener('focusin', (e) => { if (e.target.matches('input[inputmode]')) form.objetivo = e.target; });
   $$('.teclado button', form).forEach((b) => {
@@ -305,6 +306,7 @@ for (const form of [$('#form-libre'), $('#form-linea')]) {
 }
 const listaDescuentos = () => String(E.ticket.descuentos || '').split(/[\s;]+/).map(numero).filter((x) => x > 0 && x <= 100);
 function pintarDescuentos(form) {
+  if (!$('.descs', form)) return;
   const cont = $('.descs', form), dto = form.dto || 0, lista = listaDescuentos();
   cont.innerHTML = `<button type="button" data-d="0" class="${!dto ? 'si' : ''}">Sin dto.</button>`
     + lista.map((d) => `<button type="button" data-d="${d}" class="${d === dto ? 'si' : ''}">−${fmt(d)} %</button>`).join('')
@@ -686,6 +688,99 @@ function pintarCierres() {
   $$('#lista-cierres .fila-cierre').forEach((b) => (b.onclick = () => verCierre(E.cierres.find((c) => c.dia === b.dataset.dia))));
 }
 
+// ---------- RESERVAS ----------
+// Se guardan en el portátil y se suben a Supabase (tabla «reservas») cuando hay internet.
+let filtroRes = 'activa';
+const pendienteDe = (r) => r2(Math.max(0, (r.precio || 0) - (r.entregado || 0)));
+async function sincronizarReservas() {
+  try {
+    for (const r of E.reservas.filter((x) => x.pendiente)) {
+      const { pendiente, ...fila } = r;
+      const { error } = await sb.from('reservas').upsert(fila, { onConflict: 'id' });
+      if (error) throw error;
+      r.pendiente = false;
+    }
+    const { data, error } = await sb.from('reservas').select('*').order('fecha', { ascending: false });
+    if (error) throw error;
+    const locales = new Map(E.reservas.map((r) => [r.id, r]));
+    for (const r of data) if (!locales.get(r.id)?.pendiente) locales.set(r.id, { ...r, precio: Number(r.precio), entregado: Number(r.entregado) });
+    E.reservas = [...locales.values()].sort((a, b) => b.fecha.localeCompare(a.fecha));
+    E.errorReservas = '';
+  } catch (e) { console.warn('Reservas sin subir:', e.message); E.errorReservas = e.message; }
+  await guardar('reservas', E.reservas);
+}
+async function guardarReserva(r) {
+  r.actualizado = new Date().toISOString(); r.pendiente = true;
+  E.reservas = [r, ...E.reservas.filter((x) => x.id !== r.id)].sort((a, b) => b.fecha.localeCompare(a.fecha));
+  await guardar('reservas', E.reservas); pintarReservas(); sincronizar();
+}
+function pintarReservas() {
+  const q = $('#buscar-res').value.trim().toLowerCase();
+  const lista = E.reservas.filter((r) => (!filtroRes || r.estado === filtroRes)
+    && (!q || [r.nombre, r.telefono, r.producto, r.descripcion].some((x) => (x || '').toLowerCase().includes(q))));
+  const activas = E.reservas.filter((r) => r.estado === 'activa');
+  $('#resumen-res').textContent = `${activas.length} reservas activas · pendiente de cobrar ${euros(activas.reduce((a, r) => a + pendienteDe(r), 0))}`
+    + (E.errorReservas && /reservas/.test(E.errorReservas) ? ' · ⚠ falta crear la tabla de reservas en Supabase (se guardan en este portátil)' : '');
+  const tel = (t) => (t || '').replace(/[^\d+]/g, '');
+  $('#lista-res').innerHTML = lista.map((r) => `<div class="reserva ${r.estado}">
+    <div class="r-cab"><b>${esc(r.nombre)}</b>${r.telefono ? ` · <a href="https://wa.me/${tel(r.telefono).replace(/^\+/, '').replace(/^(?=[67])/, '34')}" target="_blank">${esc(r.telefono)}</a>` : ''}
+      <span class="nota">${new Date(r.fecha).toLocaleDateString('es-ES')}</span>${r.pendiente ? '<span class="pendiente">sin subir</span>' : ''}
+      ${r.estado !== 'activa' ? `<span class="etiqueta">${r.estado === 'recogida' ? 'Recogida' : 'Cancelada'}</span>` : ''}</div>
+    <div class="r-prod">${esc(r.producto)}</div>
+    ${r.descripcion ? `<div class="nota">${esc(r.descripcion)}</div>` : ''}
+    <div class="r-dinero"><span>Precio <b>${euros(r.precio)}</b></span><span>Ha dejado <b>${euros(r.entregado)}</b></span><span class="falta">Falta <b>${euros(pendienteDe(r))}</b></span></div>
+    <div class="r-botones">
+      ${r.estado === 'activa' ? `<button class="prim" data-a="recoger" data-id="${r.id}">✔ Recoger y cobrar ${euros(pendienteDe(r))}</button>` : ''}
+      <button class="sec" data-a="editar" data-id="${r.id}">Editar</button>
+      ${r.estado === 'activa' ? `<button class="sec rojo" data-a="cancelar" data-id="${r.id}">Cancelar reserva</button>` : `<button class="sec" data-a="reabrir" data-id="${r.id}">Volver a activa</button>`}
+    </div></div>`).join('') || '<p class="nota">No hay reservas aquí.</p>';
+  $$('#lista-res button[data-a]').forEach((b) => (b.onclick = () => accionReserva(b.dataset.a, E.reservas.find((r) => r.id === b.dataset.id))));
+}
+async function accionReserva(a, r) {
+  if (a === 'editar') return editarReserva(r);
+  if (a === 'cancelar') { if (!confirm(`¿Cancelar la reserva de ${r.nombre}?${r.entregado ? `\nSi le devuelves los ${euros(r.entregado)}, anótalo como quieras: la caja no lo resta sola.` : ''}`)) return; r.estado = 'cancelada'; return guardarReserva(r); }
+  if (a === 'reabrir') { r.estado = 'activa'; return guardarReserva(r); }
+  if (a === 'recoger') {
+    const falta = pendienteDe(r);
+    r.estado = 'recogida'; r.recogida = new Date().toISOString(); await guardarReserva(r);
+    if (falta > 0) {
+      E.carrito.push({ prenda_id: null, nombre: `Reserva ${r.nombre}: ${r.producto}`, referencia: '', variante: r.entregado ? `ya dejó ${euros(r.entregado)}` : '', cantidad: 1, precio: falta, descuento: 0, familia: 'Reservas', reserva_id: r.id });
+      await guardar('carrito', E.carrito); irA('vender'); $('#cobrar').click();
+    } else aviso('Reserva recogida');
+  }
+}
+function editarReserva(r) {
+  const f = $('#form-reserva'), d = $('#dlg-reserva'), nueva = !r;
+  f.reset();
+  $('#res-titulo').textContent = nueva ? 'Nueva reserva' : 'Editar reserva';
+  $('#res-cobrar-senal').classList.toggle('oculto', !nueva);
+  $('#lista-productos').innerHTML = [...E.prendas.map((p) => `${p.nombre}${p.referencia ? ' ' + p.referencia : ''}`), ...E.rapidos.map((x) => x.nombre)]
+    .map((n) => `<option value="${esc(n)}">`).join('');
+  if (r) for (const k of ['producto', 'nombre', 'telefono', 'descripcion']) f[k].value = r[k] || '';
+  if (r) { f.precio.value = fmt(r.precio); f.entregado.value = r.entregado ? fmt(r.entregado) : ''; }
+  f.objetivo = f.precio; pendienteForm();
+  d.onclose = async () => {
+    if (d.returnValue !== 'ok') return;
+    const datos = { producto: f.producto.value.trim(), precio: r2(numero(f.precio.value) || 0), entregado: r2(numero(f.entregado.value) || 0),
+      nombre: f.nombre.value.trim(), telefono: f.telefono.value.trim(), descripcion: f.descripcion.value.trim() || null };
+    const res = r ? Object.assign(r, datos) : { id: uuid(), fecha: new Date().toISOString(), estado: 'activa', ...datos };
+    await guardarReserva(res);
+    if (nueva && f.cobrarSenal.checked && res.entregado > 0) {
+      E.carrito.push({ prenda_id: null, nombre: `Señal reserva ${res.nombre}: ${res.producto}`, referencia: '', variante: '', cantidad: 1, precio: res.entregado, descuento: 0, familia: 'Reservas', reserva_id: res.id });
+      await guardar('carrito', E.carrito); irA('vender'); $('#cobrar').click();
+    } else aviso('Reserva guardada');
+  };
+  d.returnValue = ''; d.showModal(); f.producto.focus();
+}
+function pendienteForm() {
+  const f = $('#form-reserva'), p = numero(f.precio.value) || 0, e = numero(f.entregado.value) || 0;
+  $('#res-pendiente').innerHTML = p ? `Le falta por pagar: <b>${euros(Math.max(0, p - e))}</b>` : '';
+}
+$('#form-reserva').addEventListener('input', pendienteForm);
+$('#nueva-reserva').onclick = () => editarReserva(null);
+$('#buscar-res').oninput = pintarReservas;
+$$('#filtro-res button').forEach((b) => (b.onclick = () => { filtroRes = b.dataset.f; $$('#filtro-res button').forEach((x) => x.classList.toggle('si', x === b)); pintarReservas(); }));
+
 // ---------- AJUSTES ----------
 const formT = $('#form-ticket');
 function pintarAjustes() {
@@ -752,7 +847,7 @@ $('#form-login').onsubmit = async (e) => {
   msg.textContent = error ? 'No se pudo enviar: ' + error.message : 'Listo. Abre el correo en este portátil y pulsa el enlace.';
 };
 $('#exportar').onclick = () => {
-  const datos = { exportado: new Date().toISOString(), cierres: E.cierres, ventas: E.ventas, stock: Object.fromEntries(E.prendas.map((p) => [p.referencia || p.nombre, stockDe(p.id)])), pendientes: E.cola };
+  const datos = { exportado: new Date().toISOString(), reservas: E.reservas, cierres: E.cierres, ventas: E.ventas, stock: Object.fromEntries(E.prendas.map((p) => [p.referencia || p.nombre, stockDe(p.id)])), pendientes: E.cola };
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(datos, null, 1)], { type: 'application/json' })), download: `caja-jaqueline-${hoy()}.json` });
   a.click();
 };
@@ -765,6 +860,7 @@ $('#exportar').onclick = () => {
   ]);
   E.rapidos = await leer('rapidos', null) || RAPIDOS_INICIALES;
   E.cierres = await leer('cierres', []);
+  E.reservas = await leer('reservas', []);
   pintarRapidos();
   E.ticket = { ...TICKET_INICIAL, ...(E.ticket || {}) };
   // Ajustes de la térmica de 58 mm tras la primera prueba (se cortaba por la izquierda y salía claro).

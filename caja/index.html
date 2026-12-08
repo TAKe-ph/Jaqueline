@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#1C1B1B">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="caja.css?v=9">
+<link rel="stylesheet" href="caja.css?v=10">
 <script src="vendor/supabase.js"></script>
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
 </head>
 <body>
 
@@ -20,6 +20,7 @@
     <button data-vista="vender" class="si">🛍️ Vender</button>
     <button data-vista="inventario">📦 Inventario</button>
     <button data-vista="ventas">🧾 Ventas</button>
+    <button data-vista="reservas">📌 Reservas</button>
     <button data-vista="ajustes">⚙️ Ajustes</button>
   </nav>
   <button id="estado-sync" class="estado" title="Sincronizar ahora">…</button>
@@ -83,6 +84,16 @@
 </main>
 
 <!-- ===== AJUSTES ===== -->
+<main id="reservas" class="vista oculto">
+  <div class="cabecera-vista">
+    <div class="chips" id="filtro-res"><button data-f="activa" class="si">Activas</button><button data-f="recogida">Recogidas</button><button data-f="cancelada">Canceladas</button><button data-f="">Todas</button></div>
+    <input id="buscar-res" type="search" placeholder="Buscar por nombre, teléfono o prenda…">
+    <button id="nueva-reserva" class="prim">＋ Nueva reserva</button>
+  </div>
+  <p id="resumen-res" class="nota" style="padding: 0 16px"></p>
+  <div id="lista-res" class="lista"></div>
+</main>
+
 <main id="ajustes" class="vista oculto">
   <div class="ajustes">
     <form id="form-ticket" class="bloque">
@@ -220,6 +231,35 @@
   </div>
   <label class="check"><input id="imprimir-ok" type="checkbox" checked> Imprimir ticket</label>
   <div class="fila"><button value="" formnovalidate class="sec">Volver</button><button value="ok" class="prim grande">✔ OK</button></div>
+</form></dialog>
+
+<dialog id="dlg-reserva" class="dlg-ancho"><form method="dialog" id="form-reserva">
+  <h2 id="res-titulo">Nueva reserva</h2>
+  <div class="dos-col">
+    <div>
+      <label>Prenda que reserva <input name="producto" list="lista-productos" required placeholder="p. ej. Vestido largo 2701E, talla 40"></label>
+      <datalist id="lista-productos"></datalist>
+      <div class="fila">
+        <label>Precio de la prenda (€) <input name="precio" inputmode="decimal" autocomplete="off" required class="precio-grande"></label>
+        <label>Lo que ha dejado (€) <input name="entregado" inputmode="decimal" autocomplete="off" class="precio-grande"></label>
+      </div>
+      <p class="final" id="res-pendiente"></p>
+      <div class="fila">
+        <label>Nombre <input name="nombre" required autocomplete="off"></label>
+        <label>Teléfono <input name="telefono" type="tel" autocomplete="off"></label>
+      </div>
+      <label>Descripción <small>(opcional)</small><textarea name="descripcion" rows="2" placeholder="Talla, color, cuándo viene a buscarlo…"></textarea></label>
+      <label class="check" id="res-cobrar-senal"><input name="cobrarSenal" type="checkbox" checked> Cobrar ahora lo que deja (cuenta en las ventas de hoy)</label>
+    </div>
+    <div class="teclado">
+      <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+      <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+      <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+      <button type="button">,</button><button type="button">0</button><button type="button" data-t="borrar">⌫</button>
+      <button type="button" data-t="limpiar" class="ancho3">Borrar todo</button>
+    </div>
+  </div>
+  <div class="fila"><button value="" formnovalidate class="sec">Cancelar</button><button value="ok" class="prim">Guardar reserva</button></div>
 </form></dialog>
 
 <dialog id="dlg-cierre"><form method="dialog">

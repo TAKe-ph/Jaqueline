@@ -1,7 +1,7 @@
-import { EMAIL_CONTACTO } from './config.js?v=2';
-import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, subirFoto } from './db.js?v=2';
-import { muestra } from './colores.js?v=2';
-import { esc, euros, provisional } from './comun.js?v=2';
+import { EMAIL_CONTACTO } from './config.js?v=3';
+import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, subirFoto } from './db.js?v=3';
+import { muestra } from './colores.js?v=3';
+import { esc, euros, provisional } from './comun.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];

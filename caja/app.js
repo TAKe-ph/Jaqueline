@@ -54,8 +54,8 @@ const TICKET_INICIAL = {
   titulo: NOMBRE_TIENDA,
   cabecera: ['Women collection', DIRECCION, 'NIF: ', WHATSAPP ? 'Tel. ' + WHATSAPP.replace(/^34/, '') : '', INSTAGRAM ? 'Instagram @' + INSTAGRAM : ''].filter((x) => x !== '').join('\n'),
   pie: '¡Gracias por tu compra!\nCambios en 15 días con este ticket.\nNo se devuelve dinero.',
-  papel: 58, anchoImpresion: 44, margenIzq: 0, letra: 10, prefijo: 'T', copias: 1,
-  version: 2, desgloseIva: true, verReferencia: true, agotarWeb: true,
+  papel: 58, anchoImpresion: 44, margenIzq: 3, letra: 11, prefijo: 'T', copias: 1,
+  version: 3, desgloseIva: true, verReferencia: true, agotarWeb: true,
 };
 
 // ---------- Supabase ----------
@@ -577,7 +577,8 @@ $('#exportar').onclick = () => {
     leer('ticket', null), leer('carrito', []), leer('ultimaSync', null), leer('dispositivo', ''),
   ]);
   E.ticket = { ...TICKET_INICIAL, ...(E.ticket || {}) };
-  if (!E.ticket.version) { E.ticket.anchoImpresion = 44; E.ticket.letra = Math.min(E.ticket.letra, 10); E.ticket.version = 2; guardar('ticket', E.ticket); }
+  // Ajustes de la térmica de 58 mm tras la primera prueba (se cortaba por la izquierda y salía claro).
+  if ((E.ticket.version || 0) < 3) { Object.assign(E.ticket, { anchoImpresion: 44, margenIzq: 3, letra: 11, version: 3 }); guardar('ticket', E.ticket); }
   if (!E.dispositivo) { E.dispositivo = 'caja-' + uuid().slice(0, 6); guardar('dispositivo', E.dispositivo); }
   // Sin internet y sin datos todavía: enseña el catálogo de ejemplo de la web para poder probar.
   if (!E.prendas.length) {

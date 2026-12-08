@@ -1,6 +1,6 @@
 // Guarda la caja en el portátil para que abra sin internet.
-const VERSION = 'caja-v2';
-const BASE = ['./', 'index.html', 'caja.css?v=2', 'app.js?v=2', 'vendor/supabase.js', 'manifest.webmanifest', 'icono.svg',
+const VERSION = 'caja-v3';
+const BASE = ['./', 'index.html', 'caja.css?v=3', 'app.js?v=3', 'vendor/supabase.js', 'manifest.webmanifest', 'icono.svg',
   '../js/config.js?v=10', '../data/catalogo.json?v=10'];
 
 self.addEventListener('install', (e) => {
@@ -22,7 +22,7 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin !== location.origin) return; // la API de Supabase va siempre por internet
   // Archivos de la caja: con internet, la versión nueva; sin internet, la guardada.
-  e.respondWith(fetch(req).then((r) => {
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then((r) => {
     if (r.ok) { const copia = r.clone(); caches.open(VERSION).then((c) => c.put(req, copia)); }
     return r;
   }).catch(() => caches.match(req).then((r) => r || caches.match('./'))));

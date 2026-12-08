@@ -1,5 +1,6 @@
 // Caja registradora de Jaque_line.
 // Todo se guarda primero en este portátil (funciona sin internet) y se sube a Supabase cuando hay conexión.
+import { muestra } from '../js/colores.js?v=10';
 import { SUPABASE_URL, SUPABASE_KEY, IVA, RECARGO_EQUIVALENCIA, NOMBRE_TIENDA, DIRECCION, INSTAGRAM, WHATSAPP } from '../js/config.js?v=10';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -146,6 +147,7 @@ async function sincronizar() {
     }
     await Promise.all([guardar('prendas', E.prendas), guardar('stockServ', E.stockServ), guardar('ventas', E.ventas), guardar('contador', E.contador)]);
     await sincronizarReservas();
+    guardarFotosSinInternet();
     E.ultimaSync = new Date(); await guardar('ultimaSync', E.ultimaSync);
     E.errorSync = '';
   } catch (e) {
@@ -180,7 +182,7 @@ $$('.barra nav button').forEach((b) => (b.onclick = () => irA(b.dataset.vista)))
 const vistaActual = () => $('.barra nav button.si').dataset.vista;
 function pintarTodo() {
   pintarEstado();
-  ({ vender: pintarVender, inventario: pintarInventario, ventas: pintarVentas, reservas: pintarReservas, ajustes: pintarAjustes })[vistaActual()]();
+  ({ vender: pintarVender, inventario: pintarInventario, ventas: pintarVentas, reservas: pintarReservas, catalogo: pintarCatalogo, ajustes: pintarAjustes })[vistaActual()]();
 }
 
 // ---------- VENDER ----------
@@ -334,7 +336,7 @@ $('#libre').onclick = () => pedirPrecio();
 
 // ---------- Botones rápidos (chaquetas, jerseys…): sin precio fijo ----------
 const RAPIDOS_INICIALES = [
-  ['🧥', 'Chaquetas'], ['🧶', 'Jerseys'], ['👖', 'Pantalones'], ['🪢', 'Cinturones'], ['💎', 'Pendientes'],
+  ['👗', 'Vestidos'], ['🧥', 'Chaquetas'], ['🧶', 'Jerseys'], ['👖', 'Pantalones'], ['🪢', 'Cinturones'], ['💎', 'Pendientes'],
   ['📿', 'Collares'], ['✨', 'Bisutería varia'], ['🎀', 'Corsets'], ['🏃‍♀️', 'Ropa de deporte'], ['🏷️', 'Rebajas'],
 ].map(([icono, nombre]) => ({ icono, nombre }));
 function pintarRapidos() {
@@ -781,6 +783,65 @@ $('#nueva-reserva').onclick = () => editarReserva(null);
 $('#buscar-res').oninput = pintarReservas;
 $$('#filtro-res button').forEach((b) => (b.onclick = () => { filtroRes = b.dataset.f; $$('#filtro-res button').forEach((x) => x.classList.toggle('si', x === b)); pintarReservas(); }));
 
+// ---------- CATÁLOGO (para enseñar a las clientas, también sin internet) ----------
+let catCat = '';
+const fotosDe = (p) => [...new Set([...(p.fotos || []), ...(p.colores || []).flatMap((c) => c.fotos || [])])];
+const prendasCatalogo = () => E.prendas.filter((p) => p.visible !== false && fotosDe(p).length);
+function pintarCatalogo() {
+  const lista0 = prendasCatalogo(), cats = [...new Set(lista0.map((p) => p.categoria).filter(Boolean))];
+  $('#cats-cat').innerHTML = ['', ...cats].map((c) => `<button data-c="${esc(c)}" class="${c === catCat ? 'si' : ''}">${esc(c || 'Todo')}</button>`).join('');
+  $$('#cats-cat button').forEach((b) => (b.onclick = () => { catCat = b.dataset.c; pintarCatalogo(); }));
+  const q = $('#buscar-cat').value.trim().toLowerCase();
+  const lista = lista0.filter((p) => (!catCat || p.categoria === catCat) && coincide(p, q));
+  $('#rejilla-cat').innerHTML = lista.map((p) => {
+    const foto = urlFoto(p.colores?.[0]?.fotos?.[0] || p.fotos?.[0]);
+    const rebaja = p.precio_rebaja != null && p.precio_rebaja !== '';
+    return `<button class="tarjeta-cat ${p.estado === 'vendido' ? 'agotado' : ''}" data-id="${p.id}">
+      <div class="foto" style="background-image:url('${esc(foto)}')">${p.estado === 'vendido' ? '<span class="sello">Agotado</span>' : p.novedad ? '<span class="sello claro">Nuevo</span>' : ''}</div>
+      <div class="info"><div class="n">${esc(p.nombre)}</div>
+        ${p.colores?.length ? `<div class="bolitas">${p.colores.map((c) => `<i title="${esc(c.nombre)}" style="background:${muestra(c.nombre)}"></i>`).join('')}</div>` : ''}
+        ${E.verPrecios ? `<div class="p">${rebaja ? `<s>${euros(p.precio)}</s>` : ''}${euros(precioDe(p))}</div>` : ''}</div></button>`;
+  }).join('') || '<p class="nota">No hay prendas con fotos todavía.</p>';
+  $$('#rejilla-cat .tarjeta-cat').forEach((b) => (b.onclick = () => verFicha(E.prendas.find((p) => p.id === b.dataset.id))));
+  pintarEstadoFotos();
+}
+function verFicha(p, colorSel) {
+  const col = p.colores?.find((c) => c.nombre === colorSel) || p.colores?.[0];
+  const fotos = (col?.fotos?.length ? col.fotos : fotosDe(p)).map(urlFoto);
+  $('#ficha-foto').src = fotos[0] || '';
+  $('#ficha-miniaturas').innerHTML = fotos.length > 1 ? fotos.map((f, i) => `<img src="${esc(f)}" data-i="${i}" class="${i ? '' : 'si'}">`).join('') : '';
+  $$('#ficha-miniaturas img').forEach((im) => (im.onclick = () => { $('#ficha-foto').src = im.src; $$('#ficha-miniaturas img').forEach((x) => x.classList.toggle('si', x === im)); }));
+  $('#ficha-nombre').textContent = p.nombre;
+  $('#ficha-ref').textContent = [p.categoria, p.referencia ? 'Ref. ' + p.referencia : ''].filter(Boolean).join(' · ');
+  const rebaja = p.precio_rebaja != null && p.precio_rebaja !== '';
+  $('#ficha-precio').innerHTML = E.verPrecios ? `${rebaja ? `<s>${euros(p.precio)}</s> ` : ''}${euros(precioDe(p))}` : '';
+  $('#ficha-colores').innerHTML = p.colores?.length ? `<div class="lbl">Color: <b>${esc(col.nombre)}</b></div><div class="colores-ficha">${p.colores.map((c) =>
+    `<button type="button" data-c="${esc(c.nombre)}" class="${c === col ? 'si' : ''}"><i style="background:${muestra(c.nombre)}"></i>${esc(c.nombre)}</button>`).join('')}</div>` : '';
+  $$('#ficha-colores button').forEach((b) => (b.onclick = () => verFicha(p, b.dataset.c)));
+  $('#ficha-tallas').innerHTML = p.tallas?.length ? `<div class="lbl">Tallas</div><div class="chips">${p.tallas.map((t) => `<span class="talla">${esc(t)}</span>`).join('')}</div>` : '';
+  $('#ficha-desc').textContent = p.descripcion || '';
+  if (!$('#dlg-prenda-cat').open) $('#dlg-prenda-cat').showModal();
+}
+$('#buscar-cat').oninput = pintarCatalogo;
+$('#ver-precios').onchange = (e) => { E.verPrecios = e.target.checked; guardar('verPrecios', E.verPrecios); pintarCatalogo(); };
+// Descarga todas las fotos una vez (con internet) para que el catálogo se vea sin conexión.
+let fotosEstado = '';
+async function guardarFotosSinInternet() {
+  if (!navigator.onLine || !('caches' in window) || guardarFotosSinInternet.activo) return;
+  guardarFotosSinInternet.activo = true;
+  try {
+    const cache = await caches.open('caja-fotos');
+    const urls = [...new Set(prendasCatalogo().flatMap(fotosDe).map((f) => new URL(urlFoto(f), location.href).href))];
+    let hechas = 0;
+    for (const u of urls) {
+      if (!(await cache.match(u))) { try { const r = await fetch(u); if (r.ok) await cache.put(u, r); } catch {} }
+      hechas++; if (hechas % 10 === 0 || hechas === urls.length) { fotosEstado = `Fotos guardadas para usar sin internet: ${hechas} de ${urls.length}`; pintarEstadoFotos(); }
+    }
+    fotosEstado = urls.length ? `✓ Las ${urls.length} fotos del catálogo están guardadas en este portátil (se ven sin internet).` : '';
+  } finally { guardarFotosSinInternet.activo = false; pintarEstadoFotos(); }
+}
+function pintarEstadoFotos() { if ($('#estado-fotos')) $('#estado-fotos').textContent = fotosEstado; }
+
 // ---------- AJUSTES ----------
 const formT = $('#form-ticket');
 function pintarAjustes() {
@@ -859,6 +920,12 @@ $('#exportar').onclick = () => {
     leer('ticket', null), leer('carrito', []), leer('ultimaSync', null), leer('dispositivo', ''),
   ]);
   E.rapidos = await leer('rapidos', null) || RAPIDOS_INICIALES;
+  if (!(await leer('rapidosVestidos', false))) { // añadir «Vestidos» a los botones que ya estaban guardados
+    if (!E.rapidos.some((r) => r.nombre === 'Vestidos')) E.rapidos.unshift({ icono: '👗', nombre: 'Vestidos' });
+    guardar('rapidos', E.rapidos); guardar('rapidosVestidos', true);
+  }
+  E.verPrecios = await leer('verPrecios', false);
+  $('#ver-precios').checked = E.verPrecios;
   E.cierres = await leer('cierres', []);
   E.reservas = await leer('reservas', []);
   pintarRapidos();
@@ -873,6 +940,6 @@ $('#exportar').onclick = () => {
   }
   const { data } = await sb.auth.getSession(); sesionActiva = data.session;
   irA('vender');
-  if (sesionActiva) sincronizar();
+  if (sesionActiva) sincronizar(); else setTimeout(guardarFotosSinInternet, 3000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 })();

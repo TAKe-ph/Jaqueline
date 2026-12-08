@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#1C1B1B">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="caja.css?v=11">
+<link rel="stylesheet" href="caja.css?v=12">
 <script src="vendor/supabase.js"></script>
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </head>
 <body>
 
@@ -21,6 +21,7 @@
     <button data-vista="inventario">📦 Inventario</button>
     <button data-vista="ventas">🧾 Ventas</button>
     <button data-vista="reservas">📌 Reservas</button>
+    <button data-vista="catalogo">👗 Catálogo</button>
     <button data-vista="ajustes">⚙️ Ajustes</button>
   </nav>
   <button id="estado-sync" class="estado" title="Sincronizar ahora">…</button>
@@ -92,6 +93,16 @@
   </div>
   <p id="resumen-res" class="nota" style="padding: 0 16px"></p>
   <div id="lista-res" class="lista"></div>
+</main>
+
+<main id="catalogo" class="vista oculto">
+  <div class="cabecera-vista">
+    <div id="cats-cat" class="chips"></div>
+    <input id="buscar-cat" type="search" placeholder="Buscar vestido…">
+    <label class="interruptor" title="Mostrar u ocultar los precios"><input id="ver-precios" type="checkbox"><span class="pista-int"></span> Precios</label>
+  </div>
+  <p id="estado-fotos" class="nota" style="padding: 0 16px"></p>
+  <div id="rejilla-cat" class="rejilla-cat"></div>
 </main>
 
 <main id="ajustes" class="vista oculto">
@@ -260,6 +271,21 @@
     </div>
   </div>
   <div class="fila"><button value="" formnovalidate class="sec">Cancelar</button><button value="ok" class="prim">Guardar reserva</button></div>
+</form></dialog>
+
+<dialog id="dlg-prenda-cat" class="dlg-ancho"><form method="dialog">
+  <div class="ficha">
+    <div class="ficha-fotos"><img id="ficha-foto" alt=""><div id="ficha-miniaturas" class="miniaturas"></div></div>
+    <div>
+      <h2 id="ficha-nombre"></h2>
+      <p id="ficha-ref" class="nota"></p>
+      <p id="ficha-precio" class="ficha-precio"></p>
+      <div id="ficha-colores"></div>
+      <div id="ficha-tallas"></div>
+      <p id="ficha-desc"></p>
+      <button value="" class="prim ancho">Cerrar</button>
+    </div>
+  </div>
 </form></dialog>
 
 <dialog id="dlg-cierre"><form method="dialog">

@@ -1,7 +1,7 @@
-import { EMAIL_CONTACTO } from './config.js?v=6';
-import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto } from './db.js?v=6';
-import { muestra } from './colores.js?v=6';
-import { esc, euros, provisional } from './comun.js?v=6';
+import { EMAIL_CONTACTO, IVA, RECARGO_EQUIVALENCIA } from './config.js?v=7';
+import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto } from './db.js?v=7';
+import { muestra } from './colores.js?v=7';
+import { esc, euros, provisional } from './comun.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
@@ -11,6 +11,15 @@ let editando = null;     // prenda que se está editando (o null si es nueva)
 let fotos = [];          // rutas de las fotos del formulario
 let subiendo = 0;
 let costes = {};
+const r2 = (n) => Math.round(n * 100) / 100;
+// Precio de compra con IVA y recargo de equivalencia.
+const desglose = (base) => { const iva = r2(base * IVA / 100), re = r2(base * RECARGO_EQUIVALENCIA / 100); return { base, iva, re, total: r2(base + iva + re) }; };
+function textoCompra(base, venta) {
+  if (base == null) return 'Compra —';
+  const d = desglose(base);
+  return `Compra ${euros(d.base)} + IVA ${IVA}% ${euros(d.iva)} + RE ${String(RECARGO_EQUIVALENCIA).replace('.', ',')}% ${euros(d.re)} = <b>${euros(d.total)}</b>`
+    + (venta != null ? `<br>Venta ${euros(venta)} · <b>margen ${euros(r2(venta - d.total))}</b>` : '');
+}
 let colores = [];        // [{nombre, fotos}] del formulario
 
 // ---------- Acceso ----------
@@ -68,7 +77,7 @@ async function cargar() {
       <div>
         <div class="n">${esc(p.nombre)}${p.novedad ? ' · <small>Novedad</small>' : ''}</div>
         <div class="p">${p.precio != null ? euros(p.precio) : 'Sin precio de venta'} · ${esc(p.categoria || '')} · ${esc((p.colores || []).map((c) => c.nombre).join(', '))}</div>
-        ${p.referencia ? (() => { const c = costes[p.referencia]?.precio_compra; return `<div class="ref">Ref. ${esc(p.referencia)} · compra ${c != null ? euros(c) : '—'}${c != null && p.precio != null ? ` · margen ${euros(p.precio - c)}` : ''}</div>`; })() : ''}
+        ${p.referencia ? `<div class="ref">Ref. ${esc(p.referencia)}<br>${textoCompra(costes[p.referencia]?.precio_compra, p.precio)}</div>` : ''}
         <button class="ojo ${p.visible === false ? '' : 'si'}" data-visible>${p.visible === false ? '🚫 No se muestra' : '👁 Se muestra en la web'}</button>
         <div class="botones">
           ${Object.entries(ESTADOS).map(([k, t]) => `<button data-estado="${k}" class="${p.estado === k ? 'si' : ''}">${t}</button>`).join('')}
@@ -106,6 +115,7 @@ function abrir(p) {
   f.referencia.value = p?.referencia || '';
   const c = costes[p?.referencia]?.precio_compra;
   f.compra.value = c != null ? String(c).replace('.', ',') : '';
+  calcular();
   colores = structuredClone(p?.colores || []);
   pintarColores();
   f.descripcion.value = p?.descripcion || '';
@@ -122,6 +132,14 @@ function abrir(p) {
 const marcarEstado = (v) => $('estado').querySelectorAll('button').forEach((b) => b.classList.toggle('si', b.dataset.v === v));
 $('estado').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) marcarEstado(b.dataset.v); });
 $('tallas').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) b.classList.toggle('si'); });
+
+function calcular() {
+  const f = $('form');
+  const n = (v) => { const t = v.trim().replace(/[€\s]/g, '').replace(',', '.'); return t === '' || isNaN(t) ? null : Number(t); };
+  $('desglose').innerHTML = textoCompra(n(f.compra.value), n(f.precio.value));
+}
+$('form').compra.addEventListener('input', calcular);
+$('form').precio.addEventListener('input', calcular);
 
 function pintarColores() {
   $('colores').innerHTML = colores.map((c, i) => `<button type="button" data-i="${i}"><i style="background:${muestra(c.nombre)}"></i>${esc(c.nombre)} ×</button>`).join('') || '<small>Sin colores</small>';

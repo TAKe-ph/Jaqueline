@@ -15,3 +15,7 @@ export const DIRECCION = 'Carrer del Cardenal Tedeschini, 15, Barcelona';
 // la web enseña prendas de ejemplo para ver cómo queda.
 export const SUPABASE_URL = 'https://tkbpvoprjdvabbrpxyyt.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_9A79pKXs7YT0mnakZon-lw_n-cxj2sl';
+
+// Impuestos sobre el precio de compra (solo se ven en el panel de la tienda).
+export const IVA = 21;                   // %
+export const RECARGO_EQUIVALENCIA = 5.2; // % (recargo de equivalencia para el IVA del 21 %)

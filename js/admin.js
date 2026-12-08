@@ -1,7 +1,7 @@
-import { EMAIL_CONTACTO, IVA, RECARGO_EQUIVALENCIA } from './config.js?v=7';
-import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto } from './db.js?v=7';
-import { muestra } from './colores.js?v=7';
-import { esc, euros, provisional } from './comun.js?v=7';
+import { EMAIL_CONTACTO, IVA, RECARGO_EQUIVALENCIA } from './config.js?v=8';
+import { configurado, sb, sesion, entrarConEmail, salir, listarPrendas, listarCostes, guardarCoste, urlFoto, guardarPrenda, borrarPrenda, cambiarEstado, cambiarVisible, subirFoto } from './db.js?v=8';
+import { muestra } from './colores.js?v=8';
+import { esc, euros, provisional } from './comun.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
@@ -17,8 +17,9 @@ const desglose = (base) => { const iva = r2(base * IVA / 100), re = r2(base * RE
 function textoCompra(base, venta) {
   if (base == null) return 'Compra —';
   const d = desglose(base);
-  return `Compra ${euros(d.base)} + IVA ${IVA}% ${euros(d.iva)} + RE ${String(RECARGO_EQUIVALENCIA).replace('.', ',')}% ${euros(d.re)} = <b>${euros(d.total)}</b>`
-    + (venta != null ? `<br>Venta ${euros(venta)} · <b>margen ${euros(r2(venta - d.total))}</b>` : '');
+  return `Precio de compra: <b>${euros(d.base)}</b>`
+    + `<br>Con IVA ${IVA}% (${euros(d.iva)}) y RE ${String(RECARGO_EQUIVALENCIA).replace('.', ',')}% (${euros(d.re)}): <b>${euros(d.total)}</b>`
+    + (venta != null ? `<br>Precio de venta: <b>${euros(venta)}</b> · ganancia ${euros(r2(venta - d.total))}` : '');
 }
 let colores = [];        // [{nombre, fotos}] del formulario
 
@@ -78,7 +79,7 @@ async function cargar() {
         <div class="n">${esc(p.nombre)}${p.novedad ? ' · <small>Novedad</small>' : ''}</div>
         <div class="p">${p.precio != null ? euros(p.precio) : 'Sin precio de venta'} · ${esc(p.categoria || '')} · ${esc((p.colores || []).map((c) => c.nombre).join(', '))}</div>
         ${p.referencia ? `<div class="ref">Ref. ${esc(p.referencia)}<br>${textoCompra(costes[p.referencia]?.precio_compra, p.precio)}</div>` : ''}
-        <button class="ojo ${p.visible === false ? '' : 'si'}" data-visible>${p.visible === false ? '🚫 No se muestra' : '👁 Se muestra en la web'}</button>
+        <button class="ojo ${p.visible === false ? '' : 'si'}" data-visible role="switch" aria-checked="${p.visible !== false}"><span class="interruptor"></span>${p.visible === false ? 'No se muestra en la web' : 'Se muestra en la web'}</button>
         <div class="botones">
           ${Object.entries(ESTADOS).map(([k, t]) => `<button data-estado="${k}" class="${p.estado === k ? 'si' : ''}">${t}</button>`).join('')}
           <button data-editar>Editar</button>

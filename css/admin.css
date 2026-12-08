@@ -52,10 +52,14 @@ dialog h2 { margin-top: 0; }
 #form > input[name=nuevo_color] { margin: 0 0 16px; }
 .item .ref { font-size: 12px; color: #7a6520; }
 .buscar { margin: 0 16px 12px; max-width: 728px; }
-.ojo { margin-top: 8px; border: 1px solid #DCD3CF; background: #fff; padding: 8px 12px; font-size: 13px; width: 100%; text-align: left; }
-.ojo.si { background: #E8F3EC; border-color: #9CC7AA; color: #1E5A34; }
-.item.escondida { opacity: .55; }
-.item.escondida .ojo { opacity: 1; background: #F3E3E3; border-color: #D9A9A9; color: #7A2222; }
+.ojo { margin-top: 8px; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 4px 0; font-size: 13px; color: #6d6766; }
+.interruptor { position: relative; width: 44px; height: 26px; border-radius: 13px; background: #C8C3C1; transition: background .2s; flex: none; }
+.interruptor::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.ojo.si { color: #1E7A3C; font-weight: 500; }
+.ojo.si .interruptor { background: #34C759; }
+.ojo.si .interruptor::after { transform: translateX(18px); }
+.item.escondida { opacity: .6; }
+.item.escondida .ojo { opacity: 1; }
 .desglose { background: #FFF6D6; border: 1px dashed #C9A227; padding: 8px 10px; font-size: 13px; color: #5b4a12; margin: -6px 0 10px; }
 .desglose:empty { display: none; }
 .item .ref { line-height: 1.5; margin-top: 2px; }

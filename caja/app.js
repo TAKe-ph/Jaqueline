@@ -583,7 +583,7 @@ $('#per-ant').onclick = () => moverPeriodo(-1);
 $('#per-sig').onclick = () => moverPeriodo(1);
 
 function pintarVentas() {
-  pintarGraficos();
+  pintarGraficos(); pintarCierres();
   const vs = ventasDelDia(), r = resumen(vs);
   $('#resumen-dia').innerHTML = `<div><span>Total</span><b>${euros(r.total)}</b></div>
     <div><span>Efectivo</span><b>${euros(r.efectivo)}</b></div><div><span>Tarjeta</span><b>${euros(r.tarjeta)}</b></div>
@@ -612,20 +612,41 @@ function verVenta(v) {
   };
   $('#dlg-venta').showModal();
 }
-$('#cierre').onclick = () => {
-  const vs = ventasDelDia(), r = resumen(vs), t = E.ticket;
-  const anuladas = vs.filter((v) => v.anulada);
-  imprimir([`<div class="ticket${E.ticket.negrita ? ' negrita' : ''}">${cabeceraTicket(t)}<hr>
-    <div class="c grande">CIERRE DE CAJA</div><div class="c">${new Date($('#dia').value + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div><hr>
-    <table><tr><td>Tickets</td><td class="d">${r.tickets}</td></tr><tr><td>Prendas vendidas</td><td class="d">${r.prendas}</td></tr>
-    <tr><td>Efectivo</td><td class="d">${euros(r.efectivo)}</td></tr><tr><td>Tarjeta</td><td class="d">${euros(r.tarjeta)}</td></tr>
-    <tr><td>Bizum</td><td class="d">${euros(r.bizum)}</td></tr>
-    ${anuladas.length ? `<tr><td>Anuladas</td><td class="d">${anuladas.length}</td></tr>` : ''}</table><hr>
-    <table><tr class="grande"><td>TOTAL</td><td class="d">${euros(r.total)}</td></tr>
-    <tr class="sub"><td>Base imponible</td><td class="d">${euros(r.total / (1 + IVA / 100))}</td></tr>
-    <tr class="sub"><td>IVA ${IVA}%</td><td class="d">${euros(r.total - r.total / (1 + IVA / 100))}</td></tr></table><hr>
-    <div class="c sub">Impreso ${fechaLarga(new Date())}</div></div>`]);
-};
+// ----- Cierre de caja: resumen en pantalla, se guarda en el portátil; imprimir es opcional y corto -----
+function datosCierre(dia) {
+  const vs = E.ventas.filter((v) => hoy(new Date(v.fecha)) === dia && !v.prueba), r = resumen(vs), fam = {};
+  for (const v of vs) if (!v.anulada) {
+    const bruto = v.lineas.reduce((a, l) => a + (l.importe ?? importeLinea(l)), 0) || 1;
+    for (const l of v.lineas) { const f = familiaDe(l); fam[f] = r2((fam[f] || 0) + (l.importe ?? importeLinea(l)) * v.total / bruto); }
+  }
+  return { dia, guardado: new Date().toISOString(), ...r, total: r2(r.total), anuladas: vs.filter((v) => v.anulada).length,
+    familias: Object.entries(fam).sort((a, b) => b[1] - a[1]) };
+}
+const diaLargo = (dia) => fechaDe(dia).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+function verCierre(c) {
+  $('#cierre-titulo').textContent = 'Cierre · ' + diaLargo(c.dia);
+  $('#cierre-cuerpo').innerHTML = `<div class="tarjetas mini">
+      <div><span>Total</span><b>${euros(c.total)}</b></div><div><span>Efectivo</span><b>${euros(c.efectivo)}</b></div>
+      <div><span>Tarjeta</span><b>${euros(c.tarjeta)}</b></div><div><span>Bizum</span><b>${euros(c.bizum)}</b></div></div>
+    <p>${c.tickets} tickets · ${c.prendas} prendas${c.anuladas ? ` · ${c.anuladas} anuladas` : ''}</p>
+    ${c.familias.length ? `<h3>Por familias</h3><table class="tabla">${c.familias.map(([f, n]) => `<tr><td>${esc(f)}</td><td>${euros(n)}</td></tr>`).join('')}</table>` : ''}
+    <p class="nota">${E.cierres.some((x) => x.dia === c.dia && x.guardado === c.guardado) ? 'Guardado el ' + fechaLarga(c.guardado) : 'Aún no está guardado.'}</p>`;
+  $('#guardar-cierre').onclick = async () => {
+    const nuevo = datosCierre(c.dia);
+    E.cierres = [nuevo, ...E.cierres.filter((x) => x.dia !== c.dia)].sort((a, b) => b.dia.localeCompare(a.dia));
+    await guardar('cierres', E.cierres); verCierre(nuevo); pintarCierres(); aviso('Cierre guardado');
+  };
+  $('#imprimir-cierre').onclick = () => imprimir([`<div class="ticket${E.ticket.negrita ? ' negrita' : ''}">
+    <div class="c">CIERRE DE CAJA</div><div class="c">${fechaDe(c.dia).toLocaleDateString('es-ES')}</div><hr>
+    <table><tr class="grande"><td>TOTAL</td><td class="d">${euros(c.total)}</td></tr></table></div>`]);
+  if (!$('#dlg-cierre').open) $('#dlg-cierre').showModal();
+}
+$('#cierre').onclick = () => verCierre(datosCierre($('#dia').value));
+function pintarCierres() {
+  $('#lista-cierres').innerHTML = E.cierres.length ? '<h3>Cierres guardados</h3>' + E.cierres.slice(0, 60).map((c) => `<button class="fila-cierre" data-dia="${c.dia}">
+    <span>${esc(diaLargo(c.dia))}</span><span class="nota">${c.tickets} tickets</span><b>${euros(c.total)}</b></button>`).join('') : '';
+  $$('#lista-cierres .fila-cierre').forEach((b) => (b.onclick = () => verCierre(E.cierres.find((c) => c.dia === b.dataset.dia))));
+}
 
 // ---------- AJUSTES ----------
 const formT = $('#form-ticket');
@@ -693,7 +714,7 @@ $('#form-login').onsubmit = async (e) => {
   msg.textContent = error ? 'No se pudo enviar: ' + error.message : 'Listo. Abre el correo en este portátil y pulsa el enlace.';
 };
 $('#exportar').onclick = () => {
-  const datos = { exportado: new Date().toISOString(), ventas: E.ventas, stock: Object.fromEntries(E.prendas.map((p) => [p.referencia || p.nombre, stockDe(p.id)])), pendientes: E.cola };
+  const datos = { exportado: new Date().toISOString(), cierres: E.cierres, ventas: E.ventas, stock: Object.fromEntries(E.prendas.map((p) => [p.referencia || p.nombre, stockDe(p.id)])), pendientes: E.cola };
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(datos, null, 1)], { type: 'application/json' })), download: `caja-jaqueline-${hoy()}.json` });
   a.click();
 };
@@ -705,6 +726,7 @@ $('#exportar').onclick = () => {
     leer('ticket', null), leer('carrito', []), leer('ultimaSync', null), leer('dispositivo', ''),
   ]);
   E.rapidos = await leer('rapidos', null) || RAPIDOS_INICIALES;
+  E.cierres = await leer('cierres', []);
   pintarRapidos();
   E.ticket = { ...TICKET_INICIAL, ...(E.ticket || {}) };
   // Ajustes de la térmica de 58 mm tras la primera prueba (se cortaba por la izquierda y salía claro).

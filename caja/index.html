@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#1C1B1B">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="caja.css?v=7">
+<link rel="stylesheet" href="caja.css?v=8">
 <script src="vendor/supabase.js"></script>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </head>
 <body>
 
@@ -75,10 +75,11 @@
     <button id="dia-ant" class="sec">◀</button>
     <input id="dia" type="date">
     <button id="dia-sig" class="sec">▶</button>
-    <button id="cierre" class="prim">🖨️ Imprimir cierre del día</button>
+    <button id="cierre" class="prim">📋 Cierre de caja del día</button>
   </div>
   <div id="resumen-dia" class="tarjetas"></div>
   <div id="lista-ventas" class="lista"></div>
+  <div id="lista-cierres" class="lista"></div>
 </main>
 
 <!-- ===== AJUSTES ===== -->
@@ -186,6 +187,16 @@
   </div>
   <label class="check"><input id="imprimir-ok" type="checkbox" checked> Imprimir ticket</label>
   <div class="fila"><button value="" formnovalidate class="sec">Volver</button><button value="ok" class="prim grande">✔ OK</button></div>
+</form></dialog>
+
+<dialog id="dlg-cierre"><form method="dialog">
+  <h2 id="cierre-titulo"></h2>
+  <div id="cierre-cuerpo"></div>
+  <div class="fila tres">
+    <button type="button" id="imprimir-cierre" class="sec">🖨️ Imprimir total</button>
+    <button type="button" id="guardar-cierre" class="sec">💾 Guardar cierre</button>
+    <button value="" class="prim">Cerrar</button>
+  </div>
 </form></dialog>
 
 <dialog id="dlg-venta"><form method="dialog">

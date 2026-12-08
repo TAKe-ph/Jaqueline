@@ -124,6 +124,14 @@ label.check input { width: 20px; height: 20px; margin: 0; }
 .tip { position: fixed; z-index: 60; background: var(--negro); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 13px; pointer-events: none; white-space: nowrap; }
 @media (max-width: 900px) { .graficos { grid-template-columns: 1fr; } }
 
+.tarjetas.mini { padding: 0; grid-template-columns: repeat(2, 1fr); }
+.tabla { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+.tabla td { padding: 6px 0; border-bottom: 1px solid var(--linea); }
+.tabla td:last-child { text-align: right; font-weight: 600; }
+#dlg-cierre h3, #lista-cierres h3 { font: 400 20px var(--serif); margin: 12px 0 6px; }
+.fila-cierre { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--linea); padding: 12px; border-radius: 10px; text-align: left; }
+.fila-cierre span:first-child::first-letter { text-transform: uppercase; }
+
 /* Listas */
 .cabecera-vista { display: flex; gap: 10px; align-items: center; padding: 14px 16px 6px; flex-wrap: wrap; }
 .cabecera-vista input[type=search] { flex: 1; min-width: 200px; }

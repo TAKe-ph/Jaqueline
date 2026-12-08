@@ -12,9 +12,15 @@ const uuid = () => crypto.randomUUID();
 const hoy = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const hora = (f) => new Date(f).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 const fechaLarga = (f) => new Date(f).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-function aviso(texto) {
+// Aviso abajo en la pantalla. Si se pasa «deshacer», sale un botón para dar marcha atrás (sin preguntas antes).
+function aviso(texto, deshacer) {
   const a = $('#aviso'); a.textContent = texto; a.classList.remove('oculto');
-  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.add('oculto'), 3000);
+  if (deshacer) {
+    const b = Object.assign(document.createElement('button'), { textContent: 'Deshacer', className: 'deshacer' });
+    b.onclick = () => { a.classList.add('oculto'); deshacer(); };
+    a.append(' ', b);
+  }
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.add('oculto'), deshacer ? 6000 : 3000);
 }
 
 // ---------- Almacén local (IndexedDB) ----------
@@ -257,7 +263,12 @@ function pintarCarrito() {
   $('#total').textContent = euros(totales(E.carrito, Number($('#desc-total').value)).total);
 }
 $('#desc-total').oninput = pintarCarrito;
-$('#vaciar').onclick = () => { if (E.carrito.length && confirm('¿Vaciar el ticket?')) { E.carrito = []; $('#desc-total').value = 0; guardar('carrito', []); pintarCarrito(); } };
+$('#vaciar').onclick = () => {
+  if (!E.carrito.length) return;
+  const antes = E.carrito, dto = $('#desc-total').value;
+  E.carrito = []; $('#desc-total').value = 0; guardar('carrito', []); pintarCarrito();
+  aviso('Ticket vaciado', () => { E.carrito = antes; $('#desc-total').value = dto; guardar('carrito', antes); pintarCarrito(); });
+};
 // Calculadora: coste (+ IVA y recargo de equivalencia) × multiplicador = precio de venta.
 const numero = (s) => Number(String(s).replace(',', '.'));
 const multiplicadores = () => String(E.ticket.multiplicadores || '').split(/[\s;]+/).map(numero).filter((x) => x > 0);
@@ -350,7 +361,7 @@ function pintarListaRapidos() {
   $$('#lista-rapidos input').forEach((inp) => (inp.oninput = () => { E.rapidos[inp.parentElement.dataset.i][inp.dataset.k] = inp.value; guardarRapidos(false); }));
   $$('#lista-rapidos button').forEach((b) => (b.onclick = () => {
     const i = Number(b.parentElement.dataset.i), m = b.dataset.m;
-    if (m === 'x') { if (!confirm(`¿Quitar «${E.rapidos[i].nombre}»?`)) return; E.rapidos.splice(i, 1); }
+    if (m === 'x') { const [quitado] = E.rapidos.splice(i, 1); aviso(`Quitado «${quitado.nombre}»`, () => { E.rapidos.splice(i, 0, quitado); guardarRapidos(true); }); }
     else { const j = i + Number(m); if (j < 0 || j >= E.rapidos.length) return; [E.rapidos[i], E.rapidos[j]] = [E.rapidos[j], E.rapidos[i]]; }
     guardarRapidos(true);
   }));
@@ -642,7 +653,6 @@ function verVenta(v) {
   $('#reimprimir').onclick = () => imprimir([htmlTicket(v)]);
   $('#anular').classList.toggle('oculto', v.anulada);
   $('#anular').onclick = async () => {
-    if (!confirm(`¿Anular la venta ${v.numero} de ${euros(v.total)}? Las prendas vuelven al stock.`)) return;
     v.anulada = true;
     const { pendiente, descuento_pct, ...fila } = v;
     const cambios = [{ tabla: 'ventas', op: 'upsert', fila }];
@@ -740,7 +750,7 @@ function pintarReservas() {
 }
 async function accionReserva(a, r) {
   if (a === 'editar') return editarReserva(r);
-  if (a === 'cancelar') { if (!confirm(`¿Cancelar la reserva de ${r.nombre}?${r.entregado ? `\nSi le devuelves los ${euros(r.entregado)}, anótalo como quieras: la caja no lo resta sola.` : ''}`)) return; r.estado = 'cancelada'; return guardarReserva(r); }
+  if (a === 'cancelar') { r.estado = 'cancelada'; await guardarReserva(r); return aviso(`Reserva de ${r.nombre} cancelada`, () => { r.estado = 'activa'; guardarReserva(r); }); }
   if (a === 'reabrir') { r.estado = 'activa'; return guardarReserva(r); }
   if (a === 'recoger') {
     const falta = pendienteDe(r);
@@ -883,7 +893,10 @@ $('#logo-archivo').onchange = (e) => {
   img.src = URL.createObjectURL(f);
 };
 $('#quitar-logo').onclick = async () => { E.ticket.logo = ''; $('#logo-archivo').value = ''; await guardar('ticket', E.ticket); pintarPrevia(); };
-$('#restaurar').onclick = async () => { if (!confirm('¿Volver al diseño inicial del ticket?')) return; E.ticket = { ...TICKET_INICIAL }; await guardar('ticket', E.ticket); pintarAjustes(); };
+$('#restaurar').onclick = async () => {
+  const antes = E.ticket; E.ticket = { ...TICKET_INICIAL }; await guardar('ticket', E.ticket); pintarAjustes();
+  aviso('Diseño del ticket restaurado', async () => { E.ticket = antes; await guardar('ticket', antes); pintarAjustes(); });
+};
 $('#probar').onclick = () => imprimir([htmlTicket(ventaEjemplo())]);
 
 function pintarCuenta() {
@@ -897,7 +910,7 @@ function pintarCuenta() {
     : '';
   if (sesionActiva) {
     $('#sync-ya').onclick = sincronizar;
-    $('#salir').onclick = async () => { if (E.cola.length && !confirm('Hay cambios sin subir. Se quedarán en el portátil hasta que vuelvas a entrar. ¿Salir?')) return; await sb.auth.signOut(); };
+    $('#salir').onclick = async () => { await sb.auth.signOut(); if (E.cola.length) aviso('Los cambios sin subir se quedan guardados en el portátil hasta que vuelvas a entrar'); };
   }
   pintarEstado();
 }

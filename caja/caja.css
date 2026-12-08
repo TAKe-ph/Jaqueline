@@ -243,6 +243,7 @@ dialog::backdrop { background: rgba(28, 27, 27, .55); }
 .variante { display: grid; grid-template-columns: 1fr 40px 80px 40px; gap: 6px; align-items: center; }
 .variante button { height: 40px; border: 1px solid #D6CCC8; background: #fff; font-size: 18px; }
 .variante input { text-align: center; font-size: 18px; padding: 6px; }
+.aviso .deshacer { margin-left: 12px; background: var(--rosa); color: var(--negro); border: 0; padding: 6px 12px; font-weight: 600; }
 .aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--negro); color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 50; }
 
 /* Ticket (vista previa e impresión) */
